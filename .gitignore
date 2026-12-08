@@ -1,0 +1,37 @@
+# Generated firmware and native preview builds
+/build/
+/Debug/
+/Release/
+__pycache__/
+*.py[cod]
+*.o
+*.d
+*.su
+*.cyclo
+*.elf
+*.map
+*.list
+
+# Local editor and workspace preferences
+/.vscode/
+/.metadata/
+*.launch
+
+# LaTeX intermediate files; keep the report source, PDF, images and ZIP
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.synctex.gz
+*.toc
+*.xdv
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini

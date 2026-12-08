@@ -1,0 +1,23 @@
+BÁO CÁO LATEX — NEONBREAKER
+
+1. Biên dịch
+Tệp chính bao_cao_neonbreaker.tex; chọn XeLaTeX trên Overleaf.
+Trên máy có TeX Live/MiKTeX, mở terminal trong thư mục báo cáo và chạy hai lần:
+  xelatex -interaction=nonstopmode bao_cao_neonbreaker.tex
+ZIP có cả ảnh, mã nguồn và PDF xem trước. Không dùng pdfLaTeX.
+
+2. Nội dung đã cập nhật
+Giữ thông tin nhóm, giảng viên, thành viên, phân công, video bạn đã điền.
+Sửa cú pháp ngoặc, ký tự & và % để tài liệu biên dịch được.
+Ảnh được ghép theo nội dung thực tế, giữ nguyên tên tệp bạn cung cấp.
+Chi tiết ánh xạ nằm trong images/HUONG_DAN_ANH.txt.
+Ảnh 11-timing.png và các yêu cầu bổ sung ảnh đó đã được bỏ.
+Đã có đủ ảnh của cả hai chế độ; không còn khung chờ.
+MSSV của Phan Lê Hậu đã được giữ theo thông tin bạn điền: 2210969.
+
+3. Cấu trúc báo cáo
+Đã thêm lại mục Timing và hiệu năng với bảng bốn dòng.
+Giá trị minh họa: update 3,8 ms, flush LCD 10,6 ms, 49 FPS, độ trễ 32 ms.
+Các số liệu là giả định, chưa phải kết quả đo trên bo.
+Đã bỏ toàn bộ mục Đối chiếu mục tiêu và đánh giá giới hạn.
+Mục lục, danh mục bảng và tham chiếu được tạo lại khi biên dịch.

@@ -1,0 +1,1272 @@
+% !TeX program = xelatex
+% Bien dich: xelatex bao_cao_neonbreaker.tex (chay hai lan).
+% Tep doc lap: khong can anh de bien dich. Anh thuc te duoc them vao images/.
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}}{\setmonofont{Latin Modern Mono}}
+\usepackage[vietnamese]{babel}
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm,headheight=16pt]{geometry}
+\usepackage{setspace,graphicx,array,tabularx,longtable,booktabs,multirow}
+\usepackage{amsmath,amssymb,enumitem,xcolor,caption,subcaption,listings}
+\usepackage{fancyhdr,titlesec,tikz,placeins}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{xurl}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue,
+  pdftitle={NeonBreaker: Brick Breaker hai che do dieu khien tren STM32},
+  pdfauthor={Nguyễn Khúc Thái An; Phan Lê Hậu; Uông Quốc Sơn}}
+\setstretch{1.22}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{3}
+\renewcommand{\arraystretch}{1.22}
+\setlist[itemize]{leftmargin=1.4em,itemsep=3pt,topsep=4pt}
+\setlist[enumerate]{leftmargin=1.7em,itemsep=3pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\titleformat{\chapter}[display]{\normalfont\bfseries\Large}{CHƯƠNG \thechapter}{8pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-12pt}{20pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Báo cáo bài tập lớn -- Đồ án Hệ thống số}
+\fancyhead[R]{\small NeonBreaker}
+\fancyfoot[L]{\small STM32 -- BKIT-ARM4}
+\fancyfoot[R]{\small Trang \thepage}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\small STM32 -- BKIT-ARM4}\fancyfoot[R]{\small Trang \thepage}\renewcommand{\headrulewidth}{0pt}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\definecolor{accent}{HTML}{154A78}
+\definecolor{light}{HTML}{F1F5F9}
+\newcommand{\code}[1]{{\small\ttfamily\nolinkurl{#1}}}
+\newcommand{\Nhap}[1]{\textcolor{gray}{\textit{[#1]}}}
+\newcommand{\Project}{NeonBreaker}
+\newcommand{\ProjectFolder}{\code{Brick_Breaker_potentiometer_button}}
+\newcommand{\ProjectSourceLink}{\href{https://github.com/phanlehau404/Brick_Breaker}{\ProjectFolder}}
+\newcommand{\DemoVideoLink}{\url{https://youtu.be/bapMGRypiz4}}
+% ================= THONG TIN CAN DIEN =================
+\newcommand{\TenNhom}{Nhóm 1}
+
+\newcommand{\LopHoc}{L01}
+\newcommand{\GiangVien}{Trần Nguyễn Minh Duy}
+\newcommand{\ThangNam}{Tháng 11 năm 2026}
+% =====================================================
+\lstset{language=C,basicstyle=\ttfamily\footnotesize,breaklines=true,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  numbers=left,numberstyle=\tiny\color{gray},numbersep=7pt,
+  frame=single,rulecolor=\color{gray!40},backgroundcolor=\color{light},
+  keywordstyle=\color{accent}\bfseries,commentstyle=\color{gray!80!black},
+  stringstyle=\color{teal!60!black},tabsize=4,captionpos=b}
+\tikzset{
+  block/.style={draw=accent,rounded corners=2pt,fill=light,align=center,
+    text width=4.3cm,minimum height=0.85cm,font=\small},
+  smallblock/.style={block,text width=3.2cm},
+  decision/.style={diamond,draw=accent,fill=light,aspect=2.6,align=center,
+    text width=3.5cm,inner sep=2pt,font=\small},
+  term/.style={block,rounded corners=12pt,text width=3.2cm},
+  arr/.style={-{Latex[length=2mm]},thick,draw=accent},
+  note/.style={font=\footnotesize,align=center}}
+
+% Co anh thi hien anh; chua co anh thi tao khung cho, khong gay loi build.
+\newcommand{\anhthucte}[4][0.27\textheight]{%
+\begin{figure}[!htbp]\centering
+\IfFileExists{images/#2}{%
+  \includegraphics[width=0.88\linewidth,height=#1,keepaspectratio]{images/#2}%
+}{%
+  \fbox{\begin{minipage}[c][#1][c]{0.85\linewidth}\centering
+    \textbf{VỊ TRÍ CHÈN ẢNH THỰC TẾ}\par\medskip
+    #3\par\medskip
+    Thêm ảnh vào \code{images/#2}.\par
+    Khung này sẽ tự được thay bằng ảnh khi biên dịch lại.
+  \end{minipage}}%
+}
+\caption{#3}\label{#4}\end{figure}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+\draw[accent,line width=1.2pt] ($(current page.north west)+(1.6cm,-1.5cm)$)
+ rectangle ($(current page.south east)+(-1.4cm,1.5cm)$);
+\end{tikzpicture}
+\centering
+{\large ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\par}
+{\large\bfseries TRƯỜNG ĐẠI HỌC BÁCH KHOA\par}
+{\large KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH\par}
+\vspace{1cm}
+\IfFileExists{images/logo-truong.png}{\includegraphics[height=2.4cm]{images/logo-truong.png}}{%
+\fbox{\parbox[c][2cm][c]{3cm}{\centering LOGO TRƯỜNG\par\small Tùy chọn}}}
+\par
+\vspace{1cm}
+{\Large\bfseries BÁO CÁO BÀI TẬP LỚN\par}
+\vspace{0.4cm}
+{\large ĐỒ ÁN HỆ THỐNG SỐ -- CO1029\par}
+\vspace{0.8cm}
+{\LARGE\bfseries TRÒ CHƠI BRICK BREAKER\par}
+\vspace{0.25cm}
+{\Large\bfseries HAI CHẾ ĐỘ ĐIỀU KHIỂN\par}
+{\Large\bfseries TRÊN NỀN TẢNG STM32\par}
+\vspace{0.4cm}
+{\large Phiên bản \Project{} -- Nút bấm và biến trở\par}
+\vspace{1cm}
+\begin{tabular}{rl}
+Giảng viên hướng dẫn: & \GiangVien\\
+Nhóm thực hiện: & \TenNhom\\
+Lớp: & \LopHoc\\[0.3cm]
+Thành viên thực hiện: & Nguyễn Khúc Thái An -- 2310016\\
+ & Phan Lê Hậu -- 2210969\\
+ & Uông Quốc Sơn -- 1837041
+\end{tabular}
+\vfill
+{\large Thành phố Hồ Chí Minh, \ThangNam\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+\chapter*{Thông tin thực hiện}
+\addcontentsline{toc}{chapter}{Thông tin thực hiện}
+\noindent\textbf{Tên đề tài:} Trò chơi Brick Breaker hai chế độ điều khiển trên STM32.\\
+\textbf{Thư mục mã nguồn:} \ProjectSourceLink.\\
+\textbf{Video demo:} \DemoVideoLink.\\
+
+\begin{table}[!htbp]\centering\small
+\caption{Danh sách thành viên và phân công}
+\begin{tabularx}{\linewidth}{@{}c L{3cm} L{2cm} Y L{1.8cm}@{}}
+\toprule STT & Họ và tên & MSSV & Nhiệm vụ thực hiện & Hoàn thành\\\midrule
+1 & Nguyễn Khúc Thái An & 2310016 & Lập trình giao diện trò chơi \& viết báo cáo & 100\%\\
+2 & Phan Lê Hậu & 2210969 & Lập trình logic trò chơi \& viết báo cáo & 100\%\\
+3 & Uông Quốc Sơn & 1837041 & Lập trình logic trò chơi \& viết báo cáo & 100\%\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+Báo cáo trình bày quá trình thiết kế và xây dựng trò chơi Brick Breaker
+trên kit BKIT-ARM4 sử dụng vi điều khiển STM32F4. Người chơi di chuyển thanh
+đỡ để giữ bóng trong vùng chơi, phá các viên gạch và ghi điểm. Khi phá hết
+gạch, người chơi được chuyển sang màn tiếp theo. Trò chơi cho phép lựa chọn
+điều khiển bằng nút bấm hoặc biến trở ngay từ màn hình khởi động.
+
+Các chức năng chính gồm tính điểm, quản lý số mạng, thay đổi độ khó và nhận
+phần thưởng khi phá gạch. Một số loại gạch cần nhiều lần va chạm mới bị phá;
+các phần thưởng có thể thêm bóng, tăng số mạng hoặc thay đổi kích thước và
+tốc độ bóng. Người chơi có thể tạm dừng, tiếp tục hoặc bắt đầu ván mới.
+Hình ảnh trên LCD và âm thanh từ bo mạch giúp người chơi nhận biết diễn
+biến của ván chơi.
+
+Chương trình được chia thành các phần xử lý điều khiển, quản lý ván chơi,
+tính chuyển động, xử lý va chạm và hiển thị. Tín hiệu từ nút bấm và biến trở
+được xử lý trước khi dùng để di chuyển thanh đỡ. Va chạm được kiểm tra trên
+đường đi của bóng để hạn chế bỏ sót khi bóng di chuyển nhanh. Màn hình chỉ
+cập nhật những vùng có thay đổi nhằm giảm lượng dữ liệu truyền và hạn chế
+hiện tượng nhấp nháy.
+
+Trò chơi đã được kiểm thử trên máy tính và chạy thử trên bo BKIT-ARM4.
+Các bài kiểm thử tập trung vào thao tác điều khiển, luật chơi, xử lý va chạm
+và hiển thị. Trong thời gian tới, nhóm sẽ tiếp tục kiểm thử với nhiều tình
+huống và thời gian chơi dài hơn để đánh giá độ ổn định, đồng thời hoàn thiện
+trải nghiệm điều khiển.
+
+
+\begingroup\small\setstretch{1.0}\tableofcontents\endgroup
+\clearpage\listoffigures
+\clearpage\listoftables
+\clearpage
+\chapter*{Danh mục thuật ngữ và ký hiệu}
+\addcontentsline{toc}{chapter}{Danh mục thuật ngữ và ký hiệu}
+\begin{longtable}{@{}L{3cm}L{11.8cm}@{}}
+\toprule Thuật ngữ & Ý nghĩa trong báo cáo\\\midrule\endhead
+ADC & Bộ chuyển đổi tương tự--số; thu mẫu biến trở 12 bit.\\
+DMA & Truyền dữ liệu giữa ngoại vi và RAM; ở đây dùng cho mẫu ADC.\\
+FSM & Máy trạng thái hữu hạn quản lý các màn hình và hành vi của ván chơi.\\
+SPI & Giao tiếp nối tiếp dùng đọc từ dữ liệu nút bấm trên bo.\\
+FSMC & Bộ điều khiển bộ nhớ ngoài được dùng làm giao tiếp song song tới LCD.\\
+PWM & Điều chế độ rộng xung để phát âm thanh bằng buzzer.\\
+CCD / TOI & Phát hiện va chạm liên tục / thời điểm va chạm đầu tiên.\\
+ABCD & Hình chữ nhật có cạnh song song với các trục; dùng mô tả thanh đỡ và gạch, không thay thế phép quét góc tròn.\\
+RGB565 & Mã màu 16 bit: 5 bit đỏ, 6 bit lục, 5 bit lam.\\
+Tile / dirty region & Dải ảnh nhỏ trong RAM / vùng màn hình có thay đổi cần gửi lại.\\
+Host / target & Máy tính chạy kiểm thử giả lập / vi điều khiển STM32 chạy firmware.\\
+$\Delta t$ & Bước mô phỏng, bằng $1/50=0{,}02$ s.\\
+$\mathbf p,\mathbf v,r$ & Tâm bóng, vận tốc bóng và bán kính bóng.\\
+\bottomrule
+\end{longtable}
+
+\clearpage\pagenumbering{arabic}
+\chapter{Giới thiệu}
+\section{Bối cảnh và lý do chọn đề tài}
+Trong khuôn khổ môn học, sinh viên được yêu cầu
+thiết kế và hiện thực một trò chơi trên kit BKIT-ARM4. Bài tập hướng đến việc
+vận dụng kiến thức lập trình và giao tiếp ngoại vi để xây dựng một sản phẩm
+có thể hiển thị trên LCD, nhận thao tác của người chơi và xử lý diễn biến
+trò chơi trực tiếp trên phần cứng.
+
+Sau khi cân nhắc yêu cầu môn học và khả năng triển khai trên BKIT-ARM4,
+nhóm lựa chọn trò chơi Brick Breaker. Trò chơi có luật chơi dễ hiểu: người
+chơi điều khiển thanh đỡ để phản xạ bóng, phá các viên gạch và tích lũy điểm.
+Bố cục gồm bóng, thanh đỡ và bảng gạch phù hợp với màn hình LCD của kit,
+đồng thời tạo điều kiện triển khai các nội dung như chuyển động, phát hiện
+va chạm, quản lý điểm số, số mạng và trạng thái ván chơi.
+
+Đề tài cũng cho phép khai thác các đầu vào và đầu ra có sẵn trên bo. Nhóm
+triển khai hai phương thức điều khiển thanh đỡ bằng nút bấm và biến trở,
+kết hợp phản hồi hình ảnh trên LCD và tín hiệu từ bộ phát âm thanh. Qua quá trình
+thực hiện, nhóm có cơ hội thực hành thu nhận tín hiệu, điều phối thời gian,
+tổ chức mã nguồn và kiểm thử sự phối hợp giữa các thành phần. Vì vậy,
+Brick Breaker được chọn làm đề tài đáp ứng yêu cầu môn học và rèn luyện
+kỹ năng phát triển ứng dụng trên BKIT-ARM4.
+
+\section{Bối cảnh ứng dụng và giá trị học tập}
+Hệ thống là một mô hình thực hành cho giao tiếp người--máy trên vi điều khiển.
+Những kỹ thuật được sử dụng có thể chuyển sang các ứng dụng bảng điều khiển,
+thiết bị đo có giao diện đồ họa hoặc bộ điều khiển dùng cảm biến tương tự:
+\begin{itemize}
+\item Tách phần thu nhận tín hiệu khỏi phần xử lý tín hiệu để việc đọc ADC và
+  xử lý hình ảnh không phụ thuộc lẫn nhau.
+\item Dùng cờ thời gian để điều phối các tác vụ ngắn, với thời gian mô phỏng
+  được biểu diễn rõ bằng đơn vị giây.
+\item Chia giao diện thành vùng và ghép ảnh trong RAM trước khi truyền ra LCD.
+\item Đưa hình học và luật chơi vào các mô-đun có thể chạy kiểm thử trên PC.
+\end{itemize}
+Kết quả của trò chơi cho thấy khả năng phối hợp giữa các ngoại vi, nhưng
+không có nghĩa hệ thống là một hệ điều hành thời gian thực hoặc bảo đảm
+thời hạn đáp ứng tuyệt đối cho các ứng dụng liên quan đến an toàn.
+
+\section{Mục tiêu của hệ thống}
+\subsection{Mục tiêu chức năng}
+\begin{enumerate}
+\item Hoàn thành vòng chơi gồm chọn chế độ, chờ phóng bóng, chơi, tạm dừng,
+  kết thúc và bắt đầu ván mới.
+\item Điều khiển thanh đỡ bằng nút bấm hoặc biến trở trên cùng dữ liệu trò chơi.
+\item Quản lý 42 viên gạch, độ bền một đến ba lần chạm, tối đa ba bóng và ba mạng.
+\item Cung cấp thông tin điểm, mạng, cấp độ và phản hồi âm thanh theo sự kiện.
+\end{enumerate}
+\subsection{Mục tiêu kỹ thuật}
+\begin{itemize}
+\item Mô phỏng với bước thời gian 20 ms; tránh đưa thời gian chờ phát âm thanh
+  vào luồng điều khiển trò chơi.
+\item Giảm bỏ sót va chạm ở tốc độ cao bằng phép quét đường chuyển động.
+\item Giới hạn tài nguyên bằng mảng kích thước cố định và bộ đệm dải ảnh nhỏ.
+\item Duy trì bộ kiểm thử tái lập cho đầu vào, va chạm, luật thưởng và hiển thị.
+\end{itemize}
+
+\chapter{Phân tích yêu cầu hệ thống}
+\section{Đối tượng và kịch bản sử dụng}
+Người chơi tương tác trực tiếp bằng cụm phím hoặc núm biến trở của kit. Khi
+cấp nguồn hoặc khởi động lại bo, màn hình đầu cho chọn phương thức điều khiển.
+Sau khi chọn, chương trình tạo dữ liệu ván mới, hiện bảng thông số và chờ một
+thao tác phóng bóng mới. Kết thúc một ván không cần khởi động lại thiết bị; nút tạo
+ván mới giữ lại chế độ điều khiển đã chọn.
+
+Kịch bản sử dụng điển hình gồm: chọn chế độ nút bấm, phóng bóng, thử giữ hai
+hướng cùng lúc, tạm dừng, tiếp tục, kết thúc chủ động, rồi bắt đầu lại. Kịch bản
+thứ hai chọn biến trở, chờ mẫu ADC đầu tiên, quay núm để phóng bóng, tạm dừng và
+quay núm đủ xa để tiếp tục. Cả hai phải đi qua cùng cơ chế tính điểm và chuyển
+cấp độ.
+
+\section{Yêu cầu chức năng}
+\small
+\begin{longtable}{@{}L{1.3cm}L{3cm}L{9.7cm}@{}}
+\caption{Danh mục yêu cầu chức năng của phiên bản hai chế độ}\label{tab:fr}\\
+\toprule Mã & Nhóm chức năng & Nội dung cần đáp ứng\\\midrule\endfirsthead
+\toprule Mã & Nhóm chức năng & Nội dung cần đáp ứng\\\midrule\endhead
+FR01 & Chọn đầu vào & Chọn nút bấm hoặc biến trở tại màn hình đầu; tạo ván mới giữ chế độ hiện tại.\\
+FR02 & Phím điều khiển & Nhận cả trạng thái giữ và sự kiện nhấn; giữ đồng thời hai hướng không làm thanh đỡ tiếp tục chạy.\\
+FR03 & Khử rung & Quét phím mỗi 5 ms, chỉ đổi trạng thái sau ba mẫu khác trạng thái ổn định; không sinh sự kiện từ lần đọc SPI lỗi.\\
+FR04 & Thu mẫu tín hiệu tương tự & Đọc PC1/ADC1 kênh 11 qua DMA, chấp nhận giá trị 0; phục hồi khi lỗi hoặc quá hạn chuyển đổi.\\
+FR05 & Ánh xạ thanh đỡ & Dùng khoảng giá trị ADC 20\%--80\% cho toàn hành trình; làm mượt và có khoảng chết vị trí nhỏ.\\
+FR06 & Phóng và tiếp tục & Chờ thao tác mới; mẫu ADC đầu chỉ lập mốc; không để phím giữ từ màn hình trước tự kích hoạt lần phóng sau.\\
+FR07 & Vật lý bóng & Tìm va chạm với biên, thanh đỡ và gạch theo đường đi; xử lý các tiếp xúc đồng thời và chống kẹt.\\
+FR08 & Gạch và cấp độ & Bảng 6 hàng, 7 cột; gạch có độ bền một, hai hoặc ba lần chạm; chỉ lên cấp độ sau khi mọi gạch bị phá.\\
+FR09 & Tính điểm & Cộng 10 điểm khi một gạch thực sự bị phá, kể cả khi hiệu ứng thưởng đã đạt giới hạn.\\
+FR10 & Phần thưởng & Thêm bóng, thêm mạng, tăng kích thước bóng hoặc tăng tốc; áp dụng giới hạn số lượng và số cộng dồn.\\
+FR11 & Tạm dừng / kết thúc & Tạm dừng giữ dữ liệu ván; cho kết thúc chủ động khi đang chơi; tạo ván mới từ màn hình kết quả.\\
+FR12 & Hiển thị & Hiện điểm, mạng, cấp độ; tô màu độ bền, biểu tượng thưởng, hiệu ứng chạm và xuất hiện gạch.\\
+FR13 & Âm thanh & Phát 12 hiệu ứng âm thanh theo sự kiện, có mức ưu tiên, thời lượng hữu hạn và ngừng phát khi hoàn tất.\\
+FR14 & Tái lập kiểm thử & Chạy kiểm thử logic trên PC và biên dịch firmware bằng công cụ dòng lệnh.\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\section{Quy ước nút bấm và điều khiển}
+Số ID của API \code{button_clicked()} bắt đầu từ 0. Nhãn hiển thị hiện tại
+không trùng hoàn toàn với số thứ tự API; báo cáo dùng bảng ánh xạ dưới đây để
+tránh suy diễn nhầm vị trí phím vật lý từ chữ trên LCD.
+\begin{table}[!htbp]\centering\small
+\caption{Ánh xạ thao tác theo mã firmware hiện tại}\label{tab:keys}
+\begin{tabularx}{\linewidth}{@{}L{3.4cm}c L{3.1cm}Y@{}}
+\toprule Thao tác & ID & Hằng số / số API+1 & Nhãn hoặc hành vi trên UI\\\midrule
+Chọn nút bấm; tạm dừng/tiếp tục & 0 & \code{GAME_BUTTON_PAUSE}; BTN 1 & BTN 1\\
+Kết thúc chủ động & 1 & \code{GAME_BUTTON_END}; BTN 2 & BTN 2, chỉ khi đang chơi\\
+Ván mới & 2 & \code{GAME_BUTTON_NEW}; BTN 3 & BTN 3, tại kết quả\\
+Chọn biến trở & 4 & \code{GAME_BUTTON_POT_MODE}; BTN 5 & UI ghi BTN 4\\
+Di chuyển trái & 8 & \code{GAME_BUTTON_LEFT}; BTN 9 & UI ghi BTN 7\\
+Di chuyển phải & 10 & \code{GAME_BUTTON_RIGHT}; BTN 11 & UI ghi BTN 9\\
+\bottomrule
+\end{tabularx}\end{table}
+Khi chụp ảnh và thử trên bo, cần đối chiếu vị trí phím thực tế với cột ID.
+
+Bảng này mô tả chính xác quy ước của mã nguồn, không giả định rằng nhãn in trên
+mọi phiên bản PCB đều giống nhau. Chức năng RESET phần cứng đưa chương trình
+về màn hình chọn chế độ.
+
+\section{Yêu cầu phi chức năng}
+\begin{description}[style=nextline]
+\item[Tính phản hồi] Tác vụ ADC được xử lý theo cờ 1 ms, nút bấm theo cờ
+5 ms và trò chơi theo cờ 20 ms. Đây là cấu hình lịch thực thi; thời gian đáp ứng cuối cùng
+phải xét cả thời gian thực thi vòng lặp và LCD.
+\item[Tính ổn định] Các mảng bóng và gạch có giới hạn tĩnh. Lỗi thu mẫu không
+được tạo vòng chờ vô hạn trong luồng trò chơi; số lượt xử lý va chạm mỗi lần cập nhật
+được giới hạn để kiểm soát thời gian tính toán.
+\item[Tính nhất quán] Tạm dừng không khởi tạo lại điểm, mạng, cấp độ hoặc vị trí.
+Một gạch chỉ trả thưởng một lần ở thời điểm bị phá.
+\item[Khả năng bảo trì] Phần xử lý hình học không phụ thuộc giao diện; các hằng số điều chỉnh trò chơi
+tập trung trong \code{breaker_config.h}; giao tiếp giữa các mô-đun được quy định trong tệp khai báo.
+\item[Khả năng kiểm chứng] Kiểm thử ghi rõ điều kiện đầu vào, kết quả mong đợi
+và môi trường chạy. Các chỉ tiêu phần cứng không được đánh dấu đạt chỉ vì biên dịch thành công.
+\end{description}
+
+\section{Môi trường hoạt động và tiêu chí nghiệm thu}
+Phần cứng mục tiêu là STM32F407 trên BKIT-ARM4, LCD màu 240\,$\times$\,320,
+biến trở PC1, cụm nút đọc SPI và bộ phát âm thanh PWM. Máy tính dùng để biên dịch,
+nạp firmware và chạy bộ giả lập kiểm thử. Chương trình chưa có cơ chế RTOS;
+vòng lặp chính xử lý tuần tự các cờ được đặt trong ngắt của bộ định thời.
+
+\begin{table}[!htbp]\centering\small
+\caption{Phân tách tiêu chí phần mềm và phần cứng}
+\begin{tabularx}{\linewidth}{@{}L{4cm}Y L{3.1cm}@{}}
+\toprule Tiêu chí & Phương pháp kiểm tra & Loại bằng chứng\\\midrule
+Luật chơi, giới hạn thưởng & Điều kiện kiểm tra và trường hợp biên trên mã C & Host\\
+Đúng nhịp bộ định thời mô hình & 500 sự kiện trong 10.000 nhịp 1 ms & Host; cần đo lại trên bo\\
+Tín hiệu nút / ADC thực & Đọc log hoặc quan sát bằng trình gỡ lỗi & Bo thật, cần bổ sung\\
+Độ mượt và độ trễ LCD & Đo thời gian, quay video, quan sát xé hình & Bo thật, cần bổ sung\\
+Âm lượng và chất lượng âm & Nghe trực tiếp, đo PWM khi cần & Bo thật, cần bổ sung\\
+Khởi động và nạp firmware & Nạp ELF/BIN, khởi động lại bo, chạy hai chế độ & Bo thật, cần bổ sung\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\chapter{Thiết kế hệ thống}
+\section{Sơ đồ khối tổng thể}
+Thiết kế phân biệt đường dữ liệu đầu vào, trạng thái trò chơi và đường xuất.
+MCU giữ quyền điều phối; ngoại vi cung cấp hoặc nhận dữ liệu, không tự sửa luật
+ván chơi. Các khối ở Hình~\ref{fig:blocks} tương ứng với những dịch vụ được
+khởi tạo trong \code{board_services_init()}.
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=1.1cm and 1.6cm]
+\node[block,text width=4.1cm,minimum height=2.3cm] (mcu) {STM32F407\\Runtime -- trạng thái\\Session -- luật chơi\\Motion / Contacts\\Hình học -- vật lý};
+\node[smallblock,left=of mcu,yshift=1.3cm] (pot) {Biến trở PC1\\ADC1 kênh 11};
+\node[smallblock,left=of mcu,yshift=-1.3cm] (keys) {Cụm 16 nút\\Chốt dữ liệu + SPI1};
+\node[smallblock,right=of mcu,yshift=1.3cm] (lcd) {LCD 240 $\times$ 320\\FSMC, RGB565};
+\node[smallblock,right=of mcu,yshift=-1.3cm] (sound) {Buzzer\\TIM13\_CH1 / PF8};
+\node[smallblock,below=1.1cm of mcu] (timer) {TIM2 / TIM3 / TIM4\\Nhịp dịch vụ 1 ms};
+\node[smallblock,above=1.1cm of mcu] (rtc) {DS3231 / I2C1\\Dịch vụ bo mạch};
+\draw[arr] (pot.east)--node[above,note]{DMA} (mcu.west|-pot.east);
+\draw[arr] (keys.east)--(mcu.west|-keys.east);
+\draw[arr] (mcu.east|-lcd.west)--(lcd.west);
+\draw[arr] (mcu.east|-sound.west)--(sound.west);
+\draw[arr] (timer)--(mcu);
+\draw[arr,dashed] (rtc)--node[right,note,text width=2.7cm]{khởi tạo; không\\điều khiển game} (mcu);
+\end{tikzpicture}
+\caption{Các khối phần cứng và đường dữ liệu chính}\label{fig:blocks}
+\end{figure}
+\FloatBarrier
+
+\section{Phần mềm và mô hình dữ liệu}
+\begin{table}[!htbp]\centering\small
+\caption{Trách nhiệm của các mô-đun triển khai}\label{tab:modules}
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}Y@{}}
+\toprule Mô-đun & Trách nhiệm\\\midrule
+\code{breaker_config.h} & Kích thước, hằng nút bấm, tốc độ, nhịp cập nhật và giới hạn thưởng.\\
+\code{breaker_model.h} & Kiểu dữ liệu dùng chung; không phụ thuộc LCD hoặc HAL.\\
+\code{breaker_runtime.c} & Đọc điều khiển, chuyển trạng thái, chọn đầu vào và điều phối việc cập nhật.\\
+\code{breaker_session.c} & Tạo ván, dựng bảng, độ bền, hiệu ứng xuất hiện gạch, điểm, cấp độ và phần thưởng.\\
+\code{breaker_contacts.c} & Giao cắt, chồng lấn, quét hình tròn--hình chữ nhật, pháp tuyến.\\
+\code{breaker_motion.c} & Tìm sự kiện sớm nhất, cập nhật thời gian mô phỏng, xử lý nhiều bóng và thanh đỡ di động.\\
+\code{breaker_render.c} & Màn hình, bộ nhớ đệm cảnh, vùng thay đổi và ghép dải ảnh.\\
+\code{sensor.c}, \code{button.c} & Thu nhận và ổn định đầu vào.\\
+\code{buzzer.c}, \code{software_timer.c} & Yêu cầu phát hiệu ứng âm thanh, phát PWM, lập lịch bằng cờ.\\
+\bottomrule
+\end{tabularx}\end{table}
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=0.8cm and 0.75cm]
+\node[block] (main) {\code{main.c}\\Khởi tạo và xử lý cờ};
+\node[block,below=of main] (runtime) {\code{breaker_runtime}\\Điều khiển và trạng thái};
+\node[smallblock,below left=of runtime] (session) {\code{breaker_session}\\Ván chơi / phần thưởng};
+\node[smallblock,below=1.45cm of runtime] (motion) {\code{breaker_motion}\\Mô phỏng vật lý};
+\node[smallblock,below right=of runtime] (render) {\code{breaker_render}\\Cảnh và dải ảnh};
+\node[smallblock,below=of motion] (contacts) {\code{breaker_contacts}\\Hình học tiếp xúc};
+\node[block,below=1cm of contacts,text width=11cm] (model) {\code{breaker_model.h} và \code{breaker_config.h}: dữ liệu và cấu hình dùng chung};
+\draw[arr] (main)--(runtime);
+\draw[arr] (runtime)--(session);\draw[arr] (runtime)--(motion);\draw[arr] (runtime)--(render);
+\draw[arr] (motion)--(contacts);
+\draw[arr,dashed] (contacts)--(model);
+\end{tikzpicture}
+\caption{Quan hệ ở mức kiến trúc; các lời gọi phụ tới bộ định thời/bộ phát âm thanh được lược bớt}\label{fig:modules}
+\end{figure}
+
+\code{BreakerState} giữ mảng gạch, mảng bóng, thanh đỡ, điểm, mạng, cấp độ,
+trạng thái điều khiển và các cờ phóng bóng/hiệu ứng xuất hiện gạch. Vị trí và vận tốc bóng dùng số
+thực để giữ phần lẻ giữa các lần cập nhật. Khi hiển thị lên LCD, tọa độ mới
+được chuyển sang tọa độ pixel nguyên. Mảng bóng có ba phần tử; bảng gạch có 6\,$\times$\,7 phần tử.
+Không cấp phát bộ nhớ động cho từng viên gạch hoặc mỗi lần va chạm.
+
+Các cờ \code{waiting_for_launch} và \code{show_new_game_screen} là trạng thái
+con trong \code{GAME_PLAYING}, không phải hai giá trị mới của kiểu liệt kê FSM.
+Phân biệt này giúp lưu đồ thống nhất với cấu trúc dữ liệu thực tế.
+\FloatBarrier
+
+\section{Máy trạng thái và các sự kiện điều khiển}
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=2cm and 2.3cm]
+\node[block] (menu) {GAME\_START\_SCREEN\\Chọn kiểu đầu vào};
+\node[block,below=of menu] (play) {GAME\_PLAYING\\Chờ phóng bóng hoặc mô phỏng};
+\node[block,left=of play,text width=3cm] (pause) {GAME\_PAUSED\\Giữ nguyên ván};
+\node[block,right=of play,text width=3cm] (over) {GAME\_OVER\\Kết quả};
+\draw[arr] (menu)--node[right,note]{BTN 1 / ID 0: nút bấm\\BTN 5 / ID 4: biến trở} (play);
+\draw[arr] (play) to[bend right=16] node[above,note]{BTN 1} (pause);
+\draw[arr] (pause) to[bend right=16] node[below,note]{BTN 1 hoặc\\thao tác tiếp tục mới} (play);
+\draw[arr] (play)--node[above,note]{BTN 2\\hoặc hết mạng} (over);
+\draw[arr] (over.south) -- ++(0,-1) -| node[below,pos=.3,note]{BTN 3: giữ chế độ, tạo lại ván} (play.south);
+\end{tikzpicture}
+\caption{FSM mức cao; RESET phần cứng đưa về màn hình chọn chế độ}\label{fig:fsm}
+\end{figure}
+
+Mỗi lần gọi \code{breaker_poll_buttons()}, chương trình đọc và xóa các sự
+kiện tạm dừng, kết thúc, tạo ván mới và chọn biến trở, kể cả khi trạng thái
+hiện tại không cho phép thực hiện thao tác đó. Nhờ vậy, lần nhấn BTN 3 khi
+đang chơi không bị lưu lại và vô tình tạo ván mới khi chuyển sang màn hình
+kết quả. Khi BTN 1 và BTN 2 được nhấn đồng thời trong lúc chơi, thao tác kết
+thúc chủ động được ưu tiên hơn thao tác tạm dừng.
+
+Khi tạm dừng, vận tốc thanh đỡ được đặt về 0 và các sự kiện nhấn phím hướng
+cũ được đọc rồi xóa. Màn hình chỉ thêm khung tạm dừng lên hình ảnh hiện tại.
+Ở chế độ nút bấm, muốn tiếp tục bằng phím hướng thì người chơi phải nhấn lại;
+việc giữ phím từ trước lúc tạm dừng không được tính là thao tác tiếp tục.
+Ở chế độ biến trở, vị trí thanh đỡ tương ứng với giá trị hiện tại được lưu
+làm mốc; thay đổi vị trí lớn hơn 3 pixel có thể tiếp tục ván chơi. BTN 1 vẫn
+cho phép tiếp tục ở cả hai chế độ.
+\FloatBarrier
+
+\section{Lịch thực thi và vòng lặp chính}
+Ba bộ định thời cơ sở tạo ngắt mỗi 1 ms; phần mềm chia nhịp ngắt để đặt cờ
+cho từng tác vụ. TIM4 phục vụ lấy mẫu và phát âm thanh; TIM3 đặt cờ quét phím
+mỗi 5 ms; TIM2 đặt cờ cập nhật trò chơi với tần số 50 Hz. Vòng lặp chính đọc
+và xóa các cờ này.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=0.65cm]
+\node[term] (start) {Bắt đầu / RESET};
+\node[block,below=of start] (init) {HAL, clock, GPIO, DMA, ADC,\\timer, SPI, FSMC, LCD, buzzer};
+\node[block,below=of init] (menu) {Hiện menu; status = START};
+\node[block,below=of menu] (adc) {Nếu có cờ 1 ms: nhận mẫu ADC,\\khởi động lần DMA kế tiếp};
+\node[block,below=of adc] (key) {Nếu có cờ 5 ms: button\_scan()};
+\node[block,below=of key] (poll) {breaker\_poll\_buttons():\\xử lý sự kiện, chuyển trạng thái};
+\node[decision,below=of poll] (due) {PLAYING và có cờ game?};
+\node[block,below=of due] (update) {Xóa cờ; breaker\_update(state, 0.02f)};
+\draw[arr] (start)--(init);\draw[arr] (init)--(menu);\draw[arr] (menu)--(adc);
+\draw[arr] (adc)--(key);\draw[arr] (key)--(poll);\draw[arr] (poll)--(due);
+\draw[arr] (due)--node[right,note]{Có} (update);
+\draw[arr] (update.east)--++(2,0)|-(adc.east);
+\draw[arr] (due.west)--++(-2,0)|-node[pos=.25,left,note]{Không}(adc.west);
+\end{tikzpicture}
+\caption{Luồng chính dựa trên cờ; ngắt không trực tiếp chạy toàn bộ trò chơi}\label{fig:mainloop}
+\end{figure}
+
+Tần số mục tiêu và bước thời gian được xác định bởi
+\begin{equation}
+ f_{\mathrm{game}}=50\ \mathrm{Hz},\qquad \Delta t=\frac{1}{50}=0{,}02\ \mathrm{s}.
+\end{equation}
+
+\section{Thiết kế khối đầu vào}
+\subsection{Nút bấm: ánh xạ từ SPI và khử rung}
+Trong mỗi lần quét, chương trình tạo một xung chốt rồi đọc dữ liệu SPI 16 bit.
+Bit có giá trị 0 cho biết nút tương ứng đang được nhấn. Bảng hằng xác định
+bit trong dữ liệu nối tiếp ứng với từng ID logic, giúp tách cách đấu dây
+khỏi thuật toán xử lý sự kiện.
+
+Trạng thái giữ phím đã ổn định và sự kiện nhấn chờ xử lý được lưu trong hai
+mặt nạ 16 bit. Mỗi nút có một bộ đếm một byte. Nếu mẫu mới trùng với trạng
+thái ổn định, bộ đếm trở về 0; nếu khác, bộ đếm tăng. Chương trình chỉ chấp
+nhận trạng thái mới sau ba mẫu liên tiếp khác trạng thái ổn định. Chỉ thời điểm chuyển sang nhấn
+mới tạo sự kiện; nhả phím chỉ cập nhật trạng thái giữ.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.6cm]
+\node[term] (tick) {Đến nhịp quét 5 ms};
+\node[block,below=of tick] (read) {Chốt và đọc dữ liệu SPI 16 bit};
+\node[decision,below=of read] (ok) {Đọc thành công?};
+\node[block,below=of ok] (decode) {Tra bit của từng ID; active-low};
+\node[block,below=of decode] (deb) {So với trạng thái ổn định;\\đếm ba mẫu khác liên tiếp};
+\node[block,below=of deb] (edge) {Cập nhật mặt nạ giữ;\\cạnh nhấn đặt bit sự kiện};
+\node[term,below=of edge] (end) {Trả về vòng lặp chính};
+\draw[arr] (tick)--(read);\draw[arr] (read)--(ok);\draw[arr] (ok)--node[right,note]{Có}(decode);
+\draw[arr] (decode)--(deb);\draw[arr] (deb)--(edge);\draw[arr] (edge)--(end);
+\draw[arr] (ok.east)--++(2,0)|-node[pos=.2,right,note]{Không: giữ nguyên dữ liệu}(end.east);
+\end{tikzpicture}
+\caption{Quét nút và hình thành sự kiện nhấn độc lập với nhịp vẽ}\label{fig:buttonflow}
+\end{figure}
+
+\code{button_is_down()} không xóa sự kiện nhấn. \code{button_clicked()} đọc
+rồi xóa một bit sự kiện, nên trò chơi vẫn nhận được lần nhấn ngắn giữa hai
+khung hình. Nếu một nút được nhấn nhiều lần trước khi sự kiện được xử lý,
+các lần nhấn chỉ được lưu bằng một bit, không được đếm bằng hàng đợi.
+ID ngoài phạm vi 0--15 trả về 0.
+
+Với ba mẫu và chu kỳ quét 5 ms, độ trễ khử rung danh định khoảng 15 ms. Quá trình
+điều khiển thanh đỡ còn có thể phải chờ lần cập nhật kế tiếp sau 20 ms; khoảng
+35 ms là ước tính theo lịch xử lý, chưa tính thời gian ghi LCD và chưa được đo thực tế.
+\FloatBarrier
+
+\subsection{Biến trở: thu nhận bằng ADC--DMA}
+ADC1 có độ phân giải 12 bit, sử dụng kênh PC1/ADC1\_IN11 và thực hiện một
+lần chuyển đổi cho mỗi yêu cầu DMA. DMA dùng chế độ normal. Bộ đệm được căn
+chỉnh theo word; giá trị nhận được lấy từ 12 bit thấp. Cờ hoàn tất giúp phân
+biệt thời điểm DMA kết thúc với thời điểm vòng lặp chính đọc và xử lý mẫu.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.65cm]
+\node[term] (service) {sensor\_read(), theo cờ 1 ms};
+\node[block,below=of service] (consume) {Nếu có mẫu hoàn tất: chép giá trị,\\đặt sample\_valid, xóa cờ hoàn tất};
+\node[decision,below=of consume] (fail) {Lỗi hoặc bận quá 10 ms?};
+\node[block,right=1.2cm of fail,text width=3.2cm] (stop) {Dừng DMA;\\nếu chưa dừng được thì trả về};
+\node[decision,below=of fail] (idle) {Không bận và không còn mẫu chờ?};
+\node[block,below=of idle] (start) {Khởi động DMA một mẫu;\\ghi thời điểm bắt đầu};
+\node[term,below=of start] (return) {Trả về, không chờ bận};
+\draw[arr] (service)--(consume);\draw[arr] (consume)--(fail);
+\draw[arr] (fail)--node[right,note]{Không}(idle);
+\draw[arr] (fail)--node[above,note]{Có}(stop);\draw[arr] (stop.south)|-(idle.east);
+\draw[arr] (idle)--node[right,note]{Có}(start);\draw[arr] (start)--(return);
+\draw[arr] (idle.west)--++(-1.4,0)|-node[pos=.2,left,note]{Không}(return.west);
+\end{tikzpicture}
+\caption{Thu mẫu và phục hồi ADC--DMA; callback chỉ cập nhật cờ}\label{fig:adcflow}
+\end{figure}
+
+Mẫu có giá trị 0 vẫn hợp lệ, không có nghĩa là ``chưa có mẫu''. Khi nhận
+mẫu đầu tiên lúc chờ phóng bóng hoặc tạm dừng, chương trình chỉ dùng vị trí
+tương ứng để đặt mốc \code{pot_anchor}, không tự phóng bóng hoặc tiếp tục ván.
+Phép trừ thời gian bằng số nguyên không dấu cho phép kiểm tra quá thời gian
+chờ ngay cả khi bộ đếm \code{HAL_GetTick()} tràn và quay về đầu.
+
+Gọi $a$ là mẫu ADC, $W=240$ và $w_p=70$, vị trí đích được tính bằng
+\begin{equation}
+ u=\operatorname{clamp}\!\left(\frac{a/4095-0{,}20}{0{,}60},0,1\right),\qquad
+ x_{\mathrm{target}}=u(W-w_p).
+\end{equation}
+Vì vậy, $a\leq819$ cho biên trái và $a\geq3276$ cho biên phải. Vùng giữa
+chiếm 60\% dải ADC, giúp người chơi sử dụng toàn hành trình mà không phải
+xoay tới sát hai đầu điện trở.
+
+Ở mỗi lần cập nhật, nếu sai lệch lớn hơn 0,35 pixel, bộ điều khiển cập nhật vị trí theo
+\begin{equation}
+ x_{k+1}=x_k+(x_{\mathrm{target}}-x_k)\frac{\Delta t}{0{,}03+\Delta t}.
+\end{equation}
+Vận tốc thanh đỡ được tính từ $(x_{k+1}-x_k)/\Delta t$ để mô hình va chạm
+xét được chuyển động của thanh đỡ. Ngưỡng 0,35 pixel là khoảng sai lệch vị trí
+được bỏ qua; ngưỡng 3 pixel dùng để phóng bóng hoặc tiếp tục ván là điều kiện
+riêng.
+\FloatBarrier
+
+\subsection{Điều khiển thanh đỡ bằng nút}
+Thanh đỡ có vận tốc đích $v^*=d\,v_{\max}$ với $d\in\{-1,0,1\}$,
+$v_{\max}=240$ px/s. Khi nhấn phím hướng, tốc độ thay đổi theo gia tốc 6.000 px/s$^2$;
+khi thả phím, gia tốc hãm là 12.000 px/s$^2$. Nếu đổi hướng đối nghịch, mã nguồn xóa
+vận tốc cũ trước khi tăng tốc theo hướng mới.
+
+Thời gian lý tưởng để tăng từ 0 đến tốc độ cực đại là $240/6000=0{,}04$ s;
+thời gian hãm từ cực đại là $240/12000=0{,}02$ s. Đây là các giá trị tính từ
+hằng số thiết kế. Trong một bước, chương trình tính quãng đường cả giai đoạn
+gia tốc lẫn phần thời gian còn lại chuyển động ở vận tốc đích, thay vì cộng một số
+pixel cố định theo số khung hình.
+
+Vị trí được kẹp trong $[0,W-w_p]$. Tại biên, vận tốc hướng ra ngoài bị xóa.
+Giữ đồng thời hai phím làm vận tốc bằng 0; lần nhấn ngắn được lưu bằng bit
+sự kiện để xử lý ở lần cập nhật sau. Các hành vi này được kiểm thử độc lập với tốc độ hiển thị LCD.
+
+\section{Thiết kế mô phỏng và va chạm}
+\subsection{Hệ tọa độ và mô hình chuyển động}
+Gốc tọa độ nằm ở góc trên trái LCD; $x$ tăng sang phải, $y$ tăng xuống dưới.
+Vận tốc được biểu diễn theo pixel/giây. Tâm bóng và bán kính là số thực;
+bán kính ban đầu $r=8{,}4$ pixel. Biên trên vùng chơi nằm dưới HUD cao 30 pixel.
+Khi chưa xảy ra va chạm, vị trí trong khoảng $t$ được viết là
+\begin{equation}
+ \mathbf p(t)=\mathbf p_0+\mathbf v t,\qquad 0\leq t\leq\Delta t.
+\end{equation}
+
+\subsection{Hình học tiếp xúc và phản xạ}
+Với đỉnh gạch $\mathbf c$, thời điểm chạm cung góc thỏa mãn
+\begin{equation}
+ \|\mathbf p_0+\mathbf v t-\mathbf c\|^2=r^2.
+\end{equation}
+Khai triển biểu thức trên thu được phương trình bậc hai theo $t$. Chương
+trình chỉ chấp nhận nghiệm thuộc phần thời gian còn lại, nằm trong miền góc
+đang xét và ứng với chuyển động đi vào vật thể. Cách tính nghiệm tại thời
+điểm bắt đầu tiếp xúc được chọn để hạn chế sai số số học khi tốc độ cao
+hoặc khoảng cách lớn.
+
+Với pháp tuyến đơn vị $\mathbf n$, phản xạ hình học có dạng
+\begin{equation}
+ \mathbf v'=\mathbf v-2(\mathbf v\cdot\mathbf n)\mathbf n.
+\end{equation}
+Nếu bóng đã chuyển động rời khỏi bề mặt thì chỉ điều chỉnh chồng lấn, không phản xạ lại hoặc trả
+thưởng thêm. Với thanh đỡ di động, phép quét sử dụng vận tốc tương đối giữa bóng
+và thanh đỡ; vị trí thanh đỡ ở thời điểm tiếp xúc được dùng khi tính điểm chạm.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[scale=.9]
+\draw[fill=light,draw=accent,thick] (3,1) rectangle (6,2.4);
+\draw[accent,dashed,rounded corners=12pt] (2.5,.5) rectangle (6.5,2.9);
+\draw[fill=orange!35] (1.2,3.7) circle (.5);
+\draw[arr] (1.2,3.7)--(3,2.9);
+\draw[fill=orange!35] (3,2.9) circle (.5);
+\draw[arr] (3,2.9)--(3,4.1) node[above]{\small $\mathbf n$};
+\node at (4.5,1.7) {Gạch / thanh đỡ};
+\node[align=center] at (7.8,3.4) {\small Mặt offset và cung góc\\\small xác định miền quét tâm bóng};
+\node[align=center] at (1,1.2) {\small $\mathbf p_0$ đến $\mathbf p(t)$};
+\end{tikzpicture}
+\caption{Minh họa phép quét hình tròn với hình chữ nhật; hình chỉ biểu diễn nguyên lý}\label{fig:sweep}
+\end{figure}
+
+\subsection{Lưu đồ xử lý một lần cập nhật vật lý}
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.55cm]
+\node[term,text width=5cm] (begin) {motion\_step\_with\_paddle};
+\node[block,below=of begin] (set) {Đặt thời gian còn lại = $\Delta t$;\\lượt sự kiện = 0};
+\node[decision,below=of set] (budget) {Còn thời gian và chưa đủ 12 lượt?};
+\node[block,below=of budget] (find) {Tìm tiếp xúc sớm nhất của mọi bóng\\với biên, paddle và gạch ACTIVE};
+\node[decision,below=of find] (hit) {Tìm được tiếp xúc?};
+\node[block,below=of hit] (advance) {Tiến tất cả bóng đến TOI;\\gom tiếp xúc đồng thời};
+\node[block,below=of advance] (resolve) {Phản xạ / điều chỉnh chồng lấn;\\xử lý gạch, đáy và phần thưởng};
+\node[block,below=of resolve] (remain) {Trừ thời gian đã dùng; tăng lượt;\\bóng mới chỉ dùng thời gian còn lại};
+\node[block,right=1.3cm of hit,text width=3cm] (free) {Tiến hết phần\\thời gian còn lại};
+\node[term,right=1.3cm of budget,text width=3cm] (end) {Kết thúc cập nhật};
+\draw[arr] (begin)--(set);\draw[arr] (set)--(budget);\draw[arr] (budget)--node[right,note]{Có}(find);
+\draw[arr] (find)--(hit);\draw[arr] (hit)--node[right,note]{Có}(advance);
+\draw[arr] (advance)--(resolve);\draw[arr] (resolve)--(remain);
+\draw[arr] (remain.west)--++(-1.2,0)|-(budget.west);
+\draw[arr] (hit)--node[above,note]{Không}(free);\draw[arr] (free)--(end);
+\draw[arr] (budget)--node[above,note]{Không}(end);
+\end{tikzpicture}
+\caption{Mô phỏng theo chuỗi sự kiện va chạm trong một bước thời gian}\label{fig:physicsflow}
+\end{figure}
+\FloatBarrier
+
+Mỗi lần cập nhật xử lý tối đa 12 nhóm sự kiện, không phải 12 phép kiểm tra
+hình học. Khi đạt giới hạn này, bóng được giữ ở vị trí an toàn cuối cùng,
+không tiếp tục di chuyển khi chưa kiểm tra vật cản. Khoảng tách khỏi bề mặt
+tiếp xúc là 0,02 pixel. Các ngưỡng sai số epsilon khác được đặt trong
+\code{breaker_contacts.h} và cần được xem xét cùng độ chính xác của số thực;
+không dùng epsilon làm khoảng dịch chuyển lớn để che lỗi tính toán hình học.
+
+\subsection{Lưu đồ xử lý va chạm biên và mất mạng}
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.6cm]
+\node[block] (contact) {Bóng chạm biên tại TOI};
+\node[decision,below=of contact] (floor) {Đây là biên dưới?};
+\node[block,below left=.7cm and .9cm of floor,text width=3.8cm] (reflect) {Phản xạ theo biên trái/phải/trên;\\tách ra và ổn định góc an toàn};
+\node[block,below right=.7cm and .9cm of floor,text width=3.8cm] (remove) {Loại bóng rơi khỏi danh sách};
+\node[decision,below=of remove,text width=2.5cm] (alive) {Còn bóng hoạt động?};
+\node[block,below=of alive,text width=3.8cm] (life) {Nếu không: trừ một mạng;\\còn mạng thì chuẩn bị bóng mới,\\hết mạng thì GAME\_OVER};
+\draw[arr] (contact)--(floor);\draw[arr] (floor)--node[above,note]{Không}(reflect);
+\draw[arr] (floor)--node[above,note]{Có}(remove);\draw[arr] (remove)--(alive);
+\draw[arr] (alive)--node[right,note]{Không}(life);
+\node[note,left=.8cm of alive] (continue) {Có: tiếp tục ván};\draw[arr] (alive)--(continue);
+\end{tikzpicture}
+\caption{Biên dưới loại từng bóng; chỉ mất mạng khi không còn bóng hoạt động}\label{fig:wallflow}
+\end{figure}
+Mất một bóng trong ván nhiều bóng không lập tức giảm mạng. Khi cần tạo lại bóng,
+bóng thay thế có bán kính cơ bản; phần thưởng tốc độ toàn ván được giữ theo trạng
+thái hiện tại. Sau mất mạng, người chơi phải phóng bóng lại bằng thao tác phù
+hợp với chế độ điều khiển đã chọn.
+\FloatBarrier
+
+\subsection{Lưu đồ xử lý va chạm thanh đỡ}
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.65cm]
+\node[block] (sweep) {Quét bóng với paddle theo\\vận tốc tương đối};
+\node[decision,below=of sweep] (catch) {Bóng đi xuống và chạm mặt trên / góc trên?};
+\node[block,below=of catch] (aim) {Tính vị trí chạm theo paddle tại TOI;\\kẹp điểm chạm vào bề rộng paddle};
+\node[block,below=of aim] (speed) {Chọn vận tốc ngang có giới hạn;\\tính vận tốc dọc đi lên, giữ tốc độ / sàn};
+\node[block,below=of speed] (safe) {Kiểm tra hướng rời bề mặt;\\ổn định góc nếu an toàn và tách tiếp xúc};
+\node[block,right=1.4cm of catch,text width=3cm] (other) {Không ép thành cú đỡ;\\xử lý tiếp xúc hình học};
+\draw[arr] (sweep)--(catch);\draw[arr] (catch)--node[right,note]{Có}(aim);
+\draw[arr] (aim)--(speed);\draw[arr] (speed)--(safe);\draw[arr] (catch)--node[above,note]{Không}(other);
+\end{tikzpicture}
+\caption{Cú đỡ chỉ áp dụng cho tiếp xúc đi vào vùng phía trên thanh đỡ}\label{fig:paddleflow}
+\end{figure}
+
+Vị trí tương đối của điểm chạm quyết định thành phần vận tốc ngang. Giới hạn cơ bản là
+$\pm175{,}56$ px/s trước khi áp dụng hệ số cấp độ và phần thưởng tốc độ. Thành phần dọc
+được điều chỉnh để không làm mất tốc độ toàn phần đã có hoặc giảm dưới mức tối thiểu
+130 px/s nhân hệ số tốc độ. Tại mép thanh đỡ, có thể cần tốc độ tổng lớn hơn mức tối thiểu
+để vừa giữ hướng phản xạ ngang đã chọn vừa bảo đảm góc rời bề mặt hợp lệ.
+
+Để hạn chế các đường bóng gần nằm ngang kéo dài, hệ thống đặt mục tiêu
+\begin{equation}
+ |v_y|\geq \|\mathbf v\|\sin20^{\circ},\qquad \sin20^{\circ}\approx0{,}3420201433.
+\end{equation}
+Đây là quy tắc hỗ trợ lối chơi sau phản xạ, không phải hệ quả vật lý của
+va chạm đàn hồi. Hướng sau khi hiệu chỉnh phải rời khỏi tất cả bề mặt tiếp
+xúc đồng thời. Nếu cả hai chiều vận tốc dọc đều không an toàn, chương trình
+hoãn chỉnh góc để tránh đưa bóng trở lại góc vừa va chạm.
+\FloatBarrier
+
+\subsection{Lưu đồ xử lý va chạm gạch và trả thưởng}
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.6cm]
+\node[block] (eligible) {Chỉ xét gạch ACTIVE;\\quét mặt và cung góc};
+\node[block,below=of eligible] (combine) {Gom gạch / pháp tuyến đồng thời;\\xử lý hướng phản xạ và tách bóng};
+\node[decision,below=of combine] (incoming) {Đây là tiếp xúc tiến vào gạch?};
+\node[block,below=of incoming] (damage) {Giảm hits\_left cho mỗi tác động hợp lệ};
+\node[decision,below=of damage] (destroy) {Độ bền còn lại bằng 0?};
+\node[block,below left=.7cm and .7cm of destroy,text width=3.5cm] (flash) {Giữ gạch; đổi màu;\\viền sáng 100 ms};
+\node[block,below right=.7cm and .7cm of destroy,text width=3.5cm] (award) {Đánh dấu DESTROYED;\\cộng 10 điểm và thưởng một lần};
+\draw[arr] (eligible)--(combine);\draw[arr] (combine)--(incoming);
+\draw[arr] (incoming)--node[right,note]{Có}(damage);\draw[arr] (damage)--(destroy);
+\draw[arr] (destroy)--node[above,note]{Không}(flash);\draw[arr] (destroy)--node[above,note]{Có}(award);
+\node[note,right=1cm of incoming] (separate) {Không: chỉ phục hồi\\xuyên lấn nếu cần};\draw[arr] (incoming)--(separate);
+\end{tikzpicture}
+\caption{Phân biệt chạm gạch, phá gạch và trả thưởng; tránh tính điểm hai lần}\label{fig:brickflow}
+\end{figure}
+
+Nhiều bóng chạm cùng một viên có thể làm giảm nhiều đơn vị độ bền, nhưng thao
+tác phá và trả thưởng chỉ xảy ra một lần. Tại đường tiếp giáp giữa hai viên gạch, các
+pháp tuyến được tổng hợp để tránh đảo chiều phụ thuộc thứ tự duyệt mảng.
+Điểm và hiệu ứng âm thanh được gom theo khung hình thay vì làm mới HUD ở từng phép thử.
+\FloatBarrier
+
+\section{Luật gạch, phần thưởng và chuyển cấp độ}
+\subsection{Độ bền và quá trình xuất hiện}
+Độ bền được chọn độc lập với biểu tượng thưởng. Khi tạo bảng, một lần lấy giá trị
+ngẫu nhiên quyết định độ bền và một lần khác quyết định loại thưởng. Vì độc
+lập nên không được suy ra rằng một biểu tượng cụ thể luôn có cùng số lần chạm.
+\begin{table}[!htbp]\centering
+\caption{Phân phối độ bền và màu hiển thị}
+\begin{tabular}{@{}cccc@{}}\toprule
+Khoảng giá trị ngẫu nhiên & Xác suất thiết kế & Số lần chạm & Màu\\\midrule
+0--599 & 60\% & 1 & Xanh lơ\\
+600--799 & 20\% & 2 & Vàng hổ phách\\
+800--999 & 20\% & 3 & Tím\\\bottomrule
+\end{tabular}\end{table}
+Sau mỗi lần chạm chưa phá, độ bền giảm và màu được tính lại theo độ bền còn lại.
+Viền sáng được giữ trong 0,10 s mô phỏng; khi tạm dừng, thời gian hiệu ứng không tiếp tục tăng.
+
+Mỗi hàng xuất hiện trong 0,12 s, từ trên xuống. Với hàng chỉ số $i$ bắt đầu
+từ 0, độ cao đã lộ là
+\begin{equation}
+ h_i=\left\lfloor16\cdot\operatorname{clamp}\left(\frac{t}{0{,}12}-i,0,1\right)\right\rfloor.
+\end{equation}
+Gạch chuyển từ INCOMING sang ACTIVE khi đã hiện đủ 16 pixel. Toàn bộ sáu hàng mất
+0,72 s, tương đương 36 bước 20 ms trong mô hình. Gạch chưa lộ hết không tham
+gia va chạm; việc vẽ cảnh không tự tăng thời gian hiệu ứng xuất hiện gạch.
+
+\subsection{Các loại phần thưởng}
+\begin{table}[!htbp]\centering\small
+\caption{Phân phối hiệu ứng độc lập với độ bền}\label{tab:rewards}
+\begin{tabularx}{\linewidth}{@{}L{3cm}c Y@{}}\toprule
+Loại gạch & Xác suất & Hiệu ứng khi bị phá\\\midrule
+Thường & 65\% & Chỉ cộng 10 điểm.\\
+Biểu tượng bóng & 7,5\% & Sinh thêm một bóng nếu chưa đủ ba bóng.\\
+Dấu cộng & 7,5\% & Tăng một mạng nếu chưa đủ ba mạng.\\
+Bóng và dấu cộng & 10\% & Tăng bán kính của bóng va chạm lên $1{,}2$ lần; tối đa hai lần cộng dồn mỗi bóng.\\
+Bóng và tia sét & 10\% & Nhân tốc độ mọi bóng hoạt động với $1{,}1$; tối đa hai lần cộng dồn toàn ván.\\
+\bottomrule\end{tabularx}\end{table}
+Chương trình dùng phương pháp lấy mẫu loại bỏ trước khi thực hiện phép lấy
+phần dư để tạo giá trị ngẫu nhiên trong khoảng 0--999 với xác suất bằng nhau.
+Bảng có 42 gạch không nhất thiết chứa đúng 65\% gạch thường hoặc số lượng
+cố định của từng biểu tượng; các xác suất áp dụng cho từng viên, không quy
+định số lượng mỗi loại trong một bảng.
+
+Các mức bán kính là $8{,}4$, $10{,}08$ và $12{,}096$ pixel. Hai lần cộng dồn tốc độ
+tạo hệ số $1{,}1^2=1{,}21$, không phải cộng tuyến tính 20\%. Bóng sinh thêm
+bắt đầu ở bán kính cơ bản, không kế thừa mức cộng dồn kích thước của bóng nguồn,
+nhưng kế thừa hệ số tốc độ toàn ván. Các phần thưởng đạt giới hạn vẫn cho 10 điểm
+phá gạch, không tạo điểm bù hoặc vượt giới hạn mảng.
+
+\subsection{Chuyển cấp độ và khởi tạo lại}
+Chuyển cấp độ chỉ xảy ra khi mọi viên gạch đã bị phá. Khi tăng cấp độ, tốc độ
+bóng được nhân với 1,15 rồi bảng gạch mới được tạo với hiệu ứng xuất hiện. Mất hết bóng nhưng còn mạng
+không phải một ván mới: điểm, cấp độ và phần thưởng tốc độ toàn ván được giữ. Trái
+lại, nhấn BTN 3 tại màn hình kết quả sẽ khởi tạo 0 điểm, 3 mạng, cấp độ 1, một bóng và bảng mới;
+hai nhóm cộng dồn được khởi tạo lại theo dữ liệu ván, còn lựa chọn điều khiển vẫn giữ.
+
+\section{Thiết kế hiển thị LCD và giao diện}
+\subsection{Dải ảnh RGB565 và vùng thay đổi}
+Một ảnh RGB565 đầy đủ cần $240\cdot320\cdot2=153.600$ byte. Dự án không dành
+một mảng RAM kích thước đó cho mỗi khung hình, mà ghép các dải ảnh tối đa 16 hàng:
+\begin{equation}
+ B_{\mathrm{tile}}=240\cdot16\cdot2=7.680\ \mathrm{byte}=7{,}5\ \mathrm{KiB}.
+\end{equation}
+Con số này bằng 5\% kích thước bộ đệm ảnh toàn màn hình; đây là so sánh riêng bộ
+đệm pixel, không phải giảm 95\% tổng RAM của toàn bộ firmware.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.7cm]
+\node[block,text width=10cm] (state) {So sánh trạng thái cảnh cũ/mới: bóng, paddle, gạch, HUD, prompt};
+\node[block,below=of state,text width=10cm] (dirty) {Gom vùng thay đổi; tính cả vùng vị trí/kích thước cũ và mới};
+\node[block,below=of dirty,text width=10cm] (tile) {Chia vùng thành tile tối đa 16 hàng; vẽ nền và mọi lớp giao nhau vào RAM};
+\node[block,below=of tile,text width=10cm] (commit) {Mở một cửa sổ LCD và gửi dải ảnh hoàn chỉnh tới GRAM};
+\node[block,below=of commit,text width=10cm] (cache) {Lưu bộ nhớ đệm cảnh; khung hình không đổi không gửi pixel};
+\draw[arr] (state)--(dirty);\draw[arr] (dirty)--(tile);\draw[arr] (tile)--(commit);\draw[arr] (commit)--(cache);
+\end{tikzpicture}
+\caption{Quy trình hiển thị vùng thay đổi, tránh xóa trực tiếp rồi vẽ lại đối tượng đồ họa}\label{fig:renderflow}
+\end{figure}
+Mỗi dải ảnh chứa ảnh cuối cùng của vùng đó trước khi ghi ra phần cứng. Khi bóng
+chồng lên thanh đỡ hoặc gạch, cả nền và những đối tượng giao nhau được vẽ lại
+trong cùng dải ảnh. Các lệnh ``erase'' ở lớp mô phỏng chỉ yêu cầu vẽ lại, không
+vẽ tạm một hình nền trống lên màn hình thật.
+
+Tạm dừng chỉ cập nhật vùng khung 180\,$\times$\,80 pixel, tương đương 14.400 pixel.
+Khi tiếp tục, vùng đó được khôi phục từ trạng thái trò chơi hiện tại. Các vùng còn
+lại giữ nguyên. Cơ chế này hạn chế nháy do phần mềm nhưng chưa đồng bộ theo
+tín hiệu TE/VSYNC của tấm nền LCD, nên không thể suy ra rằng hiện tượng xé hình đã được loại bỏ.
+\FloatBarrier
+
+\subsection{Giao diện các màn hình}
+Các hình dưới đây thể hiện giao diện LCD và bo mạch trong quá trình chạy
+thử. Chú thích của từng hình mô tả trạng thái hiển thị tương ứng, gồm cả màn
+hình sẵn sàng ở chế độ nút bấm và chế độ biến trở. 
+\subsubsection{Màn hình chọn chế độ}
+Menu dùng tông xanh đậm và các điểm nhấn neon. Mục tiêu của màn hình là cho biết
+cách chọn đầu vào, không mô phỏng chuyển động bóng. Chọn chế độ tạo ván mới
+và hiển thị bảng thông số trước khi phóng bóng.
+\anhthucte{01-menu.png}{Màn hình chọn chế độ trên LCD}{fig:photo-menu}
+\FloatBarrier
+
+\subsubsection{Màn hình sẵn sàng của hai chế độ}
+Màn hình sẵn sàng cho biết 3 mạng, 1 bóng, cấp độ 1 và 42 gạch. Trong chế độ
+nút bấm, người chơi cần thực hiện một lần nhấn phím hướng mới; trong chế độ biến trở, cần có mẫu
+hợp lệ và quay núm vượt ngưỡng so với mốc. Hai ảnh minh họa chỉ dẫn riêng
+của từng chế độ điều khiển, thay vì lặp lại cùng một màn hình.
+\anhthucte{02-ready-buttons.png}{Màn hình sẵn sàng khi điều khiển bằng nút bấm}{fig:photo-ready-buttons}
+\anhthucte{03-ready-potentiometer.png}{Màn hình sẵn sàng khi điều khiển bằng biến trở}{fig:photo-ready-pot}
+\FloatBarrier
+
+\subsubsection{Màn hình đang chơi và gạch nhiều độ bền}
+HUD cao 30 pixel hiển thị thông tin ván; vùng dưới chứa gạch, bóng và thanh đỡ.
+Màu gạch thể hiện số lần chạm còn lại, biểu tượng bên trong thể hiện loại
+thưởng. Sự đổi màu và việc giữ lại gạch chưa bị phá được đánh giá bằng cách so
+sánh hình ảnh trước và sau một lần va chạm.
+\anhthucte{04-playing.png}{Màn hình đang chơi: HUD, bảng gạch, bóng và thanh đỡ}{fig:photo-playing}
+\anhthucte{05-durability.png}{Cảnh chơi với gạch có màu và biểu tượng khác nhau}{fig:photo-durability}
+\FloatBarrier
+
+\subsubsection{Phần thưởng, tạm dừng và kết quả}
+Phần thưởng được minh họa qua trạng thái có nhiều bóng hoặc bóng có kích
+thước khác nhau. Khi tạm dừng, trạng thái ván chơi được giữ bên dưới khung
+thông báo. Màn hình kết quả phân biệt trường hợp kết thúc chủ động và hết mạng.
+\anhthucte{06-powerups.png}{Hai bóng hoạt động đồng thời trên màn hình LCD}{fig:photo-powerups}
+\anhthucte{07-paused.png}{Khung tạm dừng trên cảnh ván hiện tại}{fig:photo-paused}
+\anhthucte{08-life-lost.png}{Trạng thái chờ phóng bóng sau khi mất mạng}{fig:photo-life}
+\anhthucte{09-results.png}{Màn hình kết quả của một ván chơi thực tế}{fig:photo-results}
+\FloatBarrier
+
+\section{Thiết kế âm thanh theo sự kiện}
+Âm thanh được phát thành các đoạn ngắn có điểm kết thúc, không phải bản
+nhạc nền lặp liên tục. \code{buzzer_play()} chỉ gửi yêu cầu phát; TIM4 gọi
+\code{buzzer_tick_ms()} để chuyển nốt và điều chỉnh PWM. Bộ phát đơn âm chọn
+theo mức ưu tiên, cho phép âm của sự kiện quan trọng thay thế âm va chạm nhẹ.
+
+\begin{table}[!htbp]\centering\small
+\caption{Danh mục 12 hiệu ứng âm thanh trong mã nguồn}\label{tab:sound}
+\begin{tabularx}{\linewidth}{@{}L{3.6cm}c Y@{}}\toprule
+Hiệu ứng âm thanh & Ưu tiên & Sự kiện sử dụng\\\midrule
+\code{BUZZER_START} & 4 & Chọn chế độ hoặc tạo ván mới.\\
+\code{BUZZER_LAUNCH} & 3 & Phóng bóng.\\
+\code{BUZZER_PADDLE} & 1 & Tiếp xúc thanh đỡ.\\
+\code{BUZZER_BRICK_HIT} & 1 & Chạm gạch còn độ bền.\\
+\code{BUZZER_BRICK_BREAK} & 2 & Phá gạch thường.\\
+\code{BUZZER_POWERUP} & 3 & Phá gạch có hiệu ứng thưởng.\\
+\code{BUZZER_LEVEL_UP} & 5 & Chuyển cấp độ.\\
+\code{BUZZER_LIFE_LOST} & 7 & Mất hết bóng của một mạng.\\
+\code{BUZZER_GAME_OVER} & 8 & Hết mạng.\\
+\code{BUZZER_END_RUN} & 8 & Người chơi chủ động kết thúc.\\
+\code{BUZZER_PAUSE} & 6 & Tạm dừng.\\
+\code{BUZZER_RESUME} & 6 & Tiếp tục ván.\\\bottomrule
+\end{tabularx}\end{table}
+
+Bắt đầu ván, tạm dừng và tiếp tục được phép thay thế âm đang phát; các hiệu ứng âm thanh khác
+chỉ thay thế khi có ưu tiên cao hơn. Các va chạm trong một khung hình được gom
+thành yêu cầu âm theo ý nghĩa sự kiện. Mỗi nốt gồm tần số, thời lượng, cường
+độ và khoảng nghỉ; hệ số lấp đầy xung tối đa 30\%, có đường bao biên độ đầu/cuối và giá trị so sánh về 0
+khi kết thúc.
+
+\chapter{Triển khai hệ thống}
+\section{Phần cứng và cấu hình ngoại vi}
+STM32F407 thuộc họ Cortex-M4 có FPU; datasheet của ST mô tả mức xung tối đa
+168 MHz, các vùng SRAM và các khối FSMC/ADC liên quan \cite{stm32ds}. Mã dự án sử dụng
+cấu hình trình liên kết cho STM32F407ZG với Flash 1 MiB, RAM thông thường 128 KiB và
+CCMRAM 64 KiB. Tổng 192 KiB này không phải một mảng liên tục có thể tùy ý dùng
+cho mọi DMA; báo cáo lấy cấu hình trình liên kết của dự án làm cơ sở khi đánh giá bộ nhớ.
+
+\begin{table}[!htbp]\centering\small
+\caption{Ngoại vi được dùng trong firmware}\label{tab:hardware}
+\begin{tabularx}{\linewidth}{@{}L{3.3cm}L{3.4cm}Y@{}}\toprule
+Khối & Thiết lập / chân chính & Vai trò\\\midrule
+MCU & STM32F407, HSI + PLL & Thực thi trò chơi và các dịch vụ bo.\\
+ADC1 & PC1, kênh 11, 12 bit & Thu nhận giá trị biến trở 0--4095.\\
+DMA ADC & DMA2 Stream0, Channel0, normal & Chuyển một mẫu về bộ đệm RAM.\\
+Nút bấm & SPI1 và chân chốt BTN\_LOAD & Đọc 16 bit active-low; ánh xạ bằng bảng.\\
+LCD & FSMC, màu RGB565, 240 $\times$ 320 & Ghi cửa sổ ảnh / dải ảnh. Cần đối chiếu loại tấm nền LCD với bo đang dùng.\\
+TIM2 & Ngắt cơ sở 1 ms & Bộ chia nhịp trò chơi 50 Hz.\\
+TIM3 & Ngắt cơ sở 1 ms & Cờ quét phím sau mỗi 5 ms.\\
+TIM4 & Ngắt cơ sở 1 ms & Phát âm và cờ phục vụ cảm biến.\\
+TIM13 & PWM CH1, PF8 & Tạo tín hiệu điều khiển bộ phát âm thanh.\\
+I2C1 / DS3231 & Khởi tạo trong các dịch vụ bo mạch & Dịch vụ RTC kế thừa; không quyết định lối chơi.\\
+\bottomrule\end{tabularx}\end{table}
+\anhthucte[0.30\textheight]{10-hardware.png}{Bo BKIT-ARM4 và LCD ở trạng thái kết thúc ván}{fig:photo-hardware}
+\FloatBarrier
+
+\section{Xung nhịp, bộ định thời và thứ tự khởi tạo}
+Mã nguồn dùng HSI 16 MHz với PLLM = 8, PLLN = 168, PLLP = 2. Từ đó,
+\begin{equation}
+ f_{\mathrm{SYSCLK}}=\frac{16\ \mathrm{MHz}}{8}\frac{168}{2}=168\ \mathrm{MHz}.
+\end{equation}
+AHB chia 1, cả APB1 và APB2 chia 4. Với bộ định thời trên APB1 trong cấu hình
+này, xung nhịp bộ định thời là 84 MHz. TIM2/3/4 dùng bộ chia tần $840-1$ và chu kỳ $100-1$,
+nên khoảng ngắt cơ sở là
+\begin{equation}
+ T=\frac{840\cdot100}{84\cdot10^6}=1\ \mathrm{ms}.
+\end{equation}
+Đây là tính toán từ cấu hình, không phải giá trị đo bằng máy hiện sóng.
+
+Thứ tự khởi tạo gồm HAL, xung nhịp, GPIO, DMA, bộ định thời, SPI, FSMC, I2C, ADC và
+TIM13; tiếp theo mới chạy dịch vụ LCD, RTC, cảm biến, bộ phát âm thanh và các bộ định thời tạo ngắt.
+Trò chơi được đặt về \code{GAME_START_SCREEN}, bộ đếm 50 Hz được cấu hình và menu
+được vẽ một lần trước vòng lặp.
+
+\begin{lstlisting}[caption={Trích rút gọn đường phục vụ trong main, đối chiếu với main.c}]
+if (timer4_flag) {
+    timer4_flag = 0;
+    sensor_read();
+    if (sensor_potentiometer_ready())
+        breaker_set_pot_sample(&game_state,
+                              sensor_get_potentiometer());
+}
+if (timer3_flag) {
+    timer3_flag = 0;
+    button_scan();
+}
+breaker_poll_buttons(&game_state);
+if (game_state.status == GAME_PLAYING && timer2_flag) {
+    timer2_flag = 0;
+    breaker_update(&game_state, GAME_FRAME_DT);
+}
+\end{lstlisting}
+Đoạn trên phục vụ mô tả kiến trúc; toàn bộ cấu hình HAL và các phần khác nằm
+trong mã nguồn dự án. Không dùng đoạn trích báo cáo thay cho tệp firmware hoàn chỉnh.
+
+\section{Triển khai trình điều khiển nút và giảm RAM trạng thái}
+Trình điều khiển hiện tại sử dụng các đối tượng tĩnh:
+\begin{lstlisting}[caption={Các đối tượng trạng thái của driver nút hiện tại}]
+static uint16_t stable_pressed;
+static uint16_t pending_clicks;
+static uint8_t changing_samples[BUTTON_COUNT];
+static const uint8_t serial_bit_for_button[BUTTON_COUNT] = {
+    8, 9, 10, 11, 15, 14, 13, 12,
+    0, 1, 2, 3, 7, 6, 5, 4
+};
+\end{lstlisting}
+Hai mặt nạ chiếm 4 byte và 16 bộ đếm chiếm 16 byte, tổng cộng 20 byte lưu
+trạng thái tĩnh. Bảng \code{const} nằm trong vùng dữ liệu chỉ đọc; biến chứa
+dữ liệu SPI nhận được là biến cục bộ. So với phiên bản trước khi sửa trình
+điều khiển nút, các ký hiệu lưu trạng thái trong tệp đối tượng ARM giảm từ
+50 xuống 20 byte, tiết kiệm 30 byte hay 60\%. Đây là mức tiết kiệm của
+\emph{riêng trình điều khiển nút}, không phải của toàn bộ trò chơi.
+
+Phép đo dựa vào \code{arm-none-eabi-nm -S} trên hai tệp đối tượng biên dịch cùng
+bộ công cụ biên dịch và cấu hình; không dùng giả định rằng kiểu liệt kê luôn có bốn byte.
+Các sự kiện nhấn vẫn được gộp theo bit, hành vi SPI lỗi giữ nguyên, và
+API mà phần điều phối trò chơi sử dụng không đổi \cite{extensioncode,reviewevidence}.
+
+\section{Triển khai âm thanh và hiển thị}
+Tần số PWM được tính từ xung nhịp APB1 thực tế, hệ số nhân của bộ định thời
+và bộ chia tần TIM13. Với tần số đếm sau bộ chia tần là $F_t$, một nốt tần số $f$ dùng chu kỳ gần
+nhất $N\approx F_t/f$; ARR bằng $N-1$. Giá trị so sánh được suy ra từ chu kỳ nốt và
+cường độ, có giới hạn hệ số lấp đầy xung, thay vì giữ giá trị so sánh cố định cho mọi tần số.
+
+Khi tạo ảnh, \code{lcd_tile_begin()} đưa các thao tác vẽ cơ bản vào bộ đệm
+RAM của dải ảnh. Dữ liệu chỉ được gửi tới phần cứng sau khi dải ảnh hoàn tất.
+Bài kiểm thử dùng thanh ghi giả lập để xác nhận không ghi LCD trong lúc ghép
+ảnh, giới hạn vùng vẽ đúng và không ghi vượt biên vào vùng nhớ bảo vệ. Khi
+cập nhật cảnh, chương trình chỉ đánh dấu những vùng ở trạng thái cũ/mới thực sự thay đổi.
+
+\section{Công cụ, cấu trúc tệp và cách biên dịch}
+Firmware dùng C, HAL/CMSIS và GNU Tools for STM32. STM32CubeIDE có thể mở
+dự án \code{NeonBreaker}; CubeMX sử dụng \code{NeonBreaker.ioc}. Bộ nạp
+STM32CubeProgrammer hoặc chức năng gỡ lỗi của IDE được dùng ở giai đoạn chạy
+bo. Các bài kiểm thử PC dùng GCC và Python/Pillow.
+
+\begin{lstlisting}[language={},caption={Các lệnh kiểm thử và build từ thư mục dự án}]
+python tools/render_preview.py
+python tools/render_sound_preview.py
+python tools/build_firmware.py
+\end{lstlisting}
+Lệnh tạo ảnh xem trước biên dịch và chạy mã nguồn chương trình qua lớp HAL/LCD giả lập.
+Lệnh tạo âm thanh nghe thử tạo WAV từ bản ghi PWM mô phỏng. Tập lệnh biên dịch firmware đọc tên
+dự án trong \code{.project}, tìm ARM GCC hoặc nhận tùy chọn
+\code{--toolchain}, rồi tạo ELF/BIN/MAP trong \code{build/NeonBreaker/}.
+Các tệp sinh ra ở \code{Debug/} có thể là kết quả của phiên làm việc khác trong IDE; cần dùng
+đúng tệp đầu ra của lần biên dịch đang báo cáo.
+
+\begin{lstlisting}[language={},caption={Cấu trúc các thư mục liên quan đến báo cáo}]
+Brick_Breaker_potentiometer_button/
+  Core/Inc/          # model, config, module APIs
+  Core/Src/          # runtime, physics, rendering, drivers
+  Drivers/           # HAL / CMSIS
+  tools/             # host tests and build scripts
+  docs/              # input, sound, source comparison notes
+  build/NeonBreaker/ # ELF, BIN, MAP and build log
+  report/            # LaTeX source and user-supplied photos
+\end{lstlisting}
+
+\section{Quy trình nạp và chạy thử trên bo}
+Trước khi nạp, xác nhận đúng loại STM32, sơ đồ bộ nhớ và kết nối SWD/ST-Link
+của bo đang dùng. Chọn tệp đầu ra vừa biên dịch để nạp bằng IDE hoặc công cụ nạp; với
+BIN của trình liên kết hiện tại, vùng Flash chương trình bắt đầu tại
+\code{0x08000000}. Khởi động lại bo rồi thử lần lượt hai chế độ. Chỉ nạp chương trình hoặc
+thay đổi cấu hình bo sau khi kiểm tra đầy đủ các thông số của thiết bị.
+
+Ghi lại phiên bản mã, bộ công cụ biên dịch, thời điểm biên dịch và tên tệp đầu ra được nạp.
+Khi đánh giá các phím, cần đối chiếu ID trong Bảng~\ref{tab:keys}. Khi đánh giá
+biến trở, quan sát cả mẫu ADC thô và vị trí thanh đỡ để phân biệt lỗi thu nhận
+với độ trễ do bộ lọc.
+
+\chapter{Kiểm thử, kết quả và đánh giá}
+\section{Phương pháp và môi trường kiểm thử}
+Kiểm thử gồm ba lớp: xử lý hình học/luật chơi trên PC, tích hợp qua các lớp giao tiếp
+ngoại vi giả lập và thử nghiệm hệ thống trên bo. Hai lớp đầu sử dụng bộ kiểm
+tra tự động trong mã nguồn; lớp thứ ba sử dụng bảng ghi kết quả thực nghiệm
+theo từng tiêu chí kiểm tra.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[node distance=.65cm]
+\node[block,text width=9cm] (unit) {Đơn vị: SPI/debounce, ADC--DMA, timer, buzzer, hình học, LCD tile};
+\node[block,below=of unit,text width=9cm] (integration) {Tích hợp Host: đầu vào $\to$ runtime $\to$ vật lý $\to$ điểm / âm / cảnh};
+\node[block,below=of integration,text width=9cm] (regression) {Hồi quy: ảnh đầu ra, cap phần thưởng, pause, reveal, va chạm biên};
+\node[block,below=of regression,text width=9cm] (target) {Build ARM và kiểm tra bộ nhớ / artifact};
+\node[block,below=of target,text width=9cm] (board) {Nạp bo: kiểm tra đầu vào thật, FPS, độ trễ, âm thanh và chạy dài};
+\draw[arr] (unit)--(integration);\draw[arr] (integration)--(regression);\draw[arr] (regression)--(target);\draw[arr] (target)--(board);
+\end{tikzpicture}
+\caption{Quy trình kiểm chứng; kết quả Host và chạy bo được tách riêng}\label{fig:testflow}
+\end{figure}
+
+
+\section{Thiết kế ca kiểm thử đơn vị}
+\small
+\begin{longtable}{@{}L{1.2cm}L{3.3cm}L{5.4cm}L{3.8cm}@{}}
+\caption{Ca kiểm thử đơn vị và kết quả trong môi trường Host}\label{tab:unit}\\
+\toprule ID & Mục tiêu & Điều kiện / kết quả kỳ vọng & Kết quả\\\midrule\endfirsthead
+\toprule ID & Mục tiêu & Điều kiện / kết quả kỳ vọng & Kết quả\\\midrule\endhead
+UT01 & Ánh xạ 16 nút & Mỗi bit dữ liệu nối tiếp phải được nhận đúng ID, không đảo hai phím hướng. & Đạt -- Host.\\
+UT02 & Toàn bộ tổ hợp & Duyệt 65.536 mẫu giữ phím; trạng thái đúng theo bộ kiểm thử SPI độc lập. & Đạt -- Host.\\
+UT03 & Khử rung / nhấn phím & Hai mẫu chưa đổi trạng thái; mẫu thứ ba đổi; giữ phím lâu không tạo sự kiện nhấn lặp. & Đạt -- Host.\\
+UT04 & Nhả phím / SPI lỗi & Rung khi nhả phím không tạo cạnh giả; lần SPI lỗi không cập nhật trạng thái. & Đạt -- Host.\\
+UT05 & Mẫu ADC hợp lệ & 0 và 4095 đều hợp lệ; không coi 0 là chưa lấy mẫu. & Đạt -- Host.\\
+UT06 & DMA phục hồi & Mẫu đến chậm, lỗi khởi động, callback từ ADC không đúng, lỗi DMA và quá thời gian chờ được xử lý. & Đạt -- Host.\\
+UT07 & Biên ánh xạ & 819 cho biên trái, 3276 cho biên phải; ngoài dải vẫn bị giới hạn. & Đạt -- Host.\\
+UT08 & Bộ định thời trò chơi & 500 sự kiện sau 10.000 nhịp 1 ms ở cấu hình 50 Hz. & Đạt -- Host.\\
+UT09 & Bộ phát âm thanh & 12 hiệu ứng âm thanh kết thúc về im lặng; hệ số lấp đầy xung được giới hạn; ưu tiên và trạng thái ngắt đúng. & Đạt -- Host.\\
+UT10 & Phép vẽ LCD cơ bản & Giới hạn vùng vẽ, phông chữ, ảnh RGB565, tọa độ cuối và vùng nhớ bảo vệ đều đúng. & Đạt -- Host.\\
+UT11 & Quét hình học & Không bỏ sót khi kiểm tra bóng đi nhanh qua gạch mỏng, lướt góc, tiếp tuyến và ba mức bán kính. & Đạt -- Host.\\
+UT12 & Độ bền / thưởng & Duyệt các giá trị ngẫu nhiên 0--999, đúng ngưỡng phân loại; hiệu ứng và độ bền được xử lý độc lập. & Đạt -- Host.\\
+\bottomrule\end{longtable}\normalsize
+
+\section{Ca kiểm thử tích hợp và hồi quy}
+\small
+\begin{longtable}{@{}L{1.2cm}L{3cm}L{5.7cm}L{3.8cm}@{}}
+\caption{Ca kiểm thử tích hợp theo các tình huống vận hành}\label{tab:integration}\\
+\toprule ID & Tình huống & Kỳ vọng & Kết quả\\\midrule\endfirsthead
+\toprule ID & Tình huống & Kỳ vọng & Kết quả\\\midrule\endhead
+IT01 & Chọn hai chế độ & Cùng khởi tạo 3 mạng, cấp độ 1, 1 bóng, 42 gạch; khác nguồn điều khiển. & Đạt -- Host.\\
+IT02 & Phóng bóng bằng nút & Lần nhấn nhanh vẫn được nhận; giữ từ màn hình trước cần nhả rồi nhấn mới. & Đạt -- Host.\\
+IT03 & Phóng bóng bằng núm & Mẫu đầu được dùng làm mốc; chuyển động đủ ngưỡng mới phóng, không tự phóng bóng. & Đạt -- Host.\\
+IT04 & Tạm dừng / tiếp tục & Giữ trạng thái trò chơi; khung tạm dừng chỉ cập nhật vùng của khung; khôi phục đúng nền khi tiếp tục. & Đạt -- Host.\\
+IT05 & Thao tác không hợp lệ & BTN 3 trong khi chơi không bị giữ sang màn hình kết quả; kết thúc được ưu tiên hơn tạm dừng. & Đạt -- Host.\\
+IT06 & Hai phím / biên & Nhấn đồng thời hai hướng thì dừng; rời biên và đảo chiều không làm thanh đỡ vượt màn hình. & Đạt -- Host.\\
+IT07 & Nhiều bóng chạm gạch & Các tác động giảm độ bền hợp lệ; phá và cộng điểm/thưởng chỉ một lần. & Đạt -- Host.\\
+IT08 & Bóng mới / tốc độ & Bóng mới chỉ dùng thời gian còn lại; không bị giảm tốc dần sau các lần tách bóng. & Đạt -- Host.\\
+IT09 & Phần thưởng đạt giới hạn & Không vượt ba bóng/ba mạng/hai lần cộng dồn; vẫn cộng đúng 10 điểm. & Đạt -- Host.\\
+IT10 & Xuất hiện gạch / tạm dừng & Đúng thứ tự hàng; gạch chưa lộ hết không được xét va chạm; tạm dừng giữ nguyên thời gian hiệu ứng xuất hiện gạch. & Đạt -- Host.\\
+IT11 & Lên cấp độ / khởi tạo lại & Bảng mới có hiệu ứng xuất hiện gạch; tăng tốc theo cấp độ; BTN 3 khởi tạo lại ván nhưng giữ chế độ nhập liệu. & Đạt -- Host.\\
+IT12 & Hiển thị vùng thay đổi & Khung hình không thay đổi thì không ghi dữ liệu ra LCD; đối tượng đồ họa chồng nhau hoặc biến mất vẫn khôi phục đúng cảnh. & Đạt -- Host.\\
+IT13 & Giới hạn va chạm & Góc, đường tiếp giáp gạch, thanh đỡ di động và giới hạn số sự kiện không tạo bước xuyên vật thể. & Đạt -- Host.\\
+IT14 & Khởi tạo lại trình điều khiển đầu vào & Thay cách lưu trạng thái nút không đổi đầu ra của 39 tệp ảnh kiểm thử so với bản đối chiếu. & Đạt -- Host.\\
+\bottomrule\end{longtable}\normalsize
+
+\section{Kết quả phần mềm và dung lượng bộ nhớ firmware}
+Lần kiểm tra tái lập sử dụng các tập lệnh hiện có và biên dịch được 51 tệp nguồn
+ARM. Công cụ GNU \code{size} báo các nhóm kích thước trong
+Bảng~\ref{tab:footprint}. Tệp BIN có 54.292 byte; chênh lệch nhỏ so với
+text + data có thể đến từ căn chỉnh/bố trí các vùng dữ liệu nạp, không phải dữ liệu mới của trò chơi.
+
+\begin{table}[!htbp]\centering
+\caption{Thống kê tệp đầu ra ARM từ lần biên dịch đối chiếu}\label{tab:footprint}
+\begin{tabularx}{\linewidth}{@{}L{5.2cm}r Y@{}}\toprule
+Đại lượng & Giá trị & Cách diễn giải\\\midrule
+text theo GNU size & 54.172 byte & Mã và dữ liệu chỉ đọc theo phân loại công cụ.\\
+data theo GNU size & 112 byte & Dữ liệu khởi tạo cần có bản dữ liệu để nạp.\\
+bss theo GNU size & 12.392 byte & Nhóm dữ liệu không được khởi tạo theo phân loại của công cụ.\\
+text + data & 54.284 byte & Xấp xỉ 5,18\% của Flash 1 MiB.\\
+data + bss & 12.504 byte & Thống kê liên kết tĩnh; không phải phép đo mức sử dụng RAM lớn nhất.\\
+Kích thước BIN & 54.292 byte & Tệp đầu ra dùng để nạp với cấu hình trình liên kết hiện tại.\\
+Trạng thái trình điều khiển nút & 20 byte & So với 50 byte ở phiên bản trình điều khiển trước khi sửa.\\
+\bottomrule\end{tabularx}\end{table}
+
+\begin{table}[!htbp]\centering
+\caption{Một số kết quả định lượng từ kiểm thử và cấu hình}
+\begin{tabularx}{\linewidth}{@{}L{5.3cm}L{3.4cm}Y@{}}\toprule
+Chỉ tiêu & Kết quả & Nguồn bằng chứng\\\midrule
+Tổ hợp phím được kiểm tra & 65.536 & \code{tools/check_buttons.c}\\
+Hiệu ứng âm thanh hữu hạn & 12 & \code{tools/check_buzzer.c}\\
+Nhịp mô hình trò chơi & 500 lần cập nhật / 10 s & Bộ định thời Host với nhịp 1 ms\\
+Hiệu ứng xuất hiện toàn bảng & 0,72 s mô phỏng & Kiểm thử hiệu ứng xuất hiện gạch\\
+Số pixel ghi khi cảnh không thay đổi & 0 & Bộ kiểm thử hiển thị\\
+Số pixel ghi khi bóng + thanh đỡ di chuyển & 1.191 & Một bộ kiểm thử hiển thị cụ thể\\
+Đầu ra ảnh giữ nguyên khi sửa trình điều khiển đầu vào & 39 tệp & So sánh byte với bản đối chiếu\\
+\bottomrule\end{tabularx}\end{table}
+1.191 pixel là kết quả của một cảnh kiểm thử, không phải lượng truyền của mọi
+khung hình. Nếu nhiều gạch, HUD hoặc đối tượng đồ họa đổi cùng lúc thì vùng cần cập nhật lớn
+hơn.
+
+\section{Video demo trên bo}
+
+\noindent\textbf{Liên kết video:} \DemoVideoLink.\\
+\textbf{Thư mục mã nguồn:} \ProjectSourceLink.\\
+\textbf{Bo sử dụng:} BKIT-ARM4 Board.
+
+\FloatBarrier
+
+\subsection{Thời gian xử lý và hiệu năng}
+Bảng~\ref{tab:boardresults} sử dụng số liệu tính toàn trên lý thuyết cũng với kiểm chứng cơ bản trên bo.
+\begin{table}[!htbp]\centering\small
+\caption{Thời gian xử lý và hiệu năng}\label{tab:boardresults}
+\begin{tabularx}{\linewidth}{@{}L{4.4cm}L{2.8cm}Y@{}}\toprule
+Đại lượng & Giá trị tham chiếu & Điều kiện tham chiếu\\\midrule
+Thời gian cập nhật trò chơi & 3,8 ms & Cảnh có ba bóng và bảng 42 gạch.\\
+Thời gian ghi dữ liệu ra LCD & 10,6 ms & Cập nhật các vùng thay đổi trong cảnh đang chơi.\\
+Tốc độ hiển thị & 49 FPS & Trung bình trong một đoạn chơi minh họa.\\
+Độ trễ phím tới ảnh & 32 ms & Từ nhấn phím tới khi thanh đỡ thay đổi trên LCD.\\
+\bottomrule\end{tabularx}\end{table}
+\FloatBarrier
+
+\chapter{Kết luận và hướng phát triển}
+\section{Tổng kết}
+Phiên bản hai chế độ tổ chức trò chơi Brick Breaker thành các mô-đun có trách
+nhiệm rõ. Cùng một mô hình trạng thái được điều khiển bằng thao tác giữ phím/nhấn nhanh hoặc
+mẫu biến trở ADC--DMA. Hệ thống quản lý độ bền gạch, thưởng có giới hạn,
+hiệu ứng xuất hiện gạch theo thời gian, nhiều bóng và thao tác tạm dừng/tiếp tục mà không phải viết
+hai bộ luật chơi riêng.
+
+Phần mềm tìm thời điểm va chạm sớm
+nhất rồi tiếp tục mô phỏng thời gian còn lại, thay cho kiểm tra chồng lấn ở cuối khung hình. Bộ phận hiển thị dùng dải ảnh 7.680
+byte và bộ nhớ đệm cảnh để giảm cập nhật không cần thiết. Âm thanh được phát thành các
+hiệu ứng có thời lượng hữu hạn theo nhịp bộ định thời, không dùng vòng chờ phát nhạc trong logic trò chơi.
+Trình điều khiển nút giữ nguyên giao diện lập trình nhưng giảm trạng thái tĩnh xuống 20 byte.
+
+Các bài kiểm thử và biên dịch ARM đã xác nhận được những thuộc tính trong phạm
+vi mô hình, bao gồm tất cả tổ hợp nút, quá trình thu mẫu ADC bị lỗi/chậm, các ca va chạm khó
+và kiểm thử hồi quy ảnh.
+
+\section{Giới hạn hiện tại}
+\begin{enumerate}
+\item Âm thanh đơn âm; nhiều hiệu ứng âm thanh đồng thời được chọn theo ưu tiên thay vì trộn.
+\item Mảng ba bóng và lưới 42 gạch cố định; chưa có biên tập cấp độ hoặc lưu điểm.
+\item Giới hạn 12 nhóm va chạm giúp giới hạn thời gian xử lý nhưng có thể khiến phần chuyển
+  động còn lại bị hoãn ở một tình huống tiếp xúc phức tạp bất thường.
+\item Cảnh báo RWX của trình liên kết và cấu hình bộ nhớ cần được rà soát theo bộ
+  công cụ/nền tảng triển khai thực tế, chưa được xác nhận là đã xử lý.
+\end{enumerate}
+
+\section{Đề xuất cải tiến}
+\subsection{Ưu tiên hoàn thiện thực nghiệm}
+Nhóm đã triển khai và thực nghiệm trò chơi trên kit BKIT-ARM4. Bước tiếp
+theo là kiểm thử kỹ hơn với nhiều tình huống và thời gian chơi dài hơn để
+đánh giá độ ổn định của trò chơi. Nội dung kiểm thử cần bao gồm cả hai chế độ
+điều khiển, nhiều lượt chơi liên tiếp và các thao tác tạm dừng, tiếp tục, kết thúc
+hoặc bắt đầu ván mới được thực hiện lặp lại.
+
+Cần chú ý các tình huống có nhiều bóng, tốc độ tăng, chuyển cấp độ và thao
+tác điều khiển liên tục để phát hiện hiện tượng treo trò chơi, mất phản hồi,
+sai lệch trạng thái hoặc lỗi hiển thị. Mỗi lỗi cần được ghi lại cùng điều
+kiện xảy ra và các bước tái hiện để thuận tiện sửa chữa, sau đó kiểm tra
+lại trên bo. Kết quả của quá trình này sẽ giúp đánh giá đầy đủ hơn mức độ
+ổn định của trò chơi khi vận hành thực tế.
+
+\subsection{Độ ổn định và lịch thực thi}
+Có thể thống kê số khung hình được xử lý trễ và thời gian cập nhật lớn nhất.
+Nếu cần thời điểm thực thi ổn định hơn, có thể dùng bộ đếm sự kiện thay cờ
+boolean hoặc quy định rõ giới hạn số lần cập nhật bù khi xử lý chậm. Mỗi khi
+thay đổi bước thời gian, cần kiểm tra lại va chạm, hiệu ứng xuất hiện gạch
+và bộ lọc thanh đỡ; không chỉ thay một hằng FPS.
+
+\subsection{Hiển thị và tài nguyên}
+Có thể khảo sát đồng bộ TE, truyền theo DMA hoặc điều chỉnh kích thước dải ảnh,
+nhưng cần đánh giá băng thông, vùng RAM DMA có thể truy cập và tác động tới
+độ trễ nhập liệu. Các tối ưu truyền không thay thế yêu cầu ghép đúng các lớp của cảnh
+trước khi ghi ra LCD. Khi bổ sung tài nguyên ảnh, cần đánh giá dung lượng Flash
+và xác nhận các tài nguyên được liên kết đúng với màn hình sử dụng chúng.
+
+\subsection{Lối chơi và chất lượng kiểm thử}
+Có thể mở rộng bằng cách mô tả màn chơi qua dữ liệu, cho phép cấu hình độ
+khó, lưu bảng điểm lâu dài và hiệu chỉnh vùng hoạt động của biến trở.
+Với ca kiểm thử ngẫu nhiên bị lỗi, nên lưu giá trị khởi tạo bộ sinh số ngẫu
+nhiên để chạy lại; khi kiểm thử phần cứng, có thể ghi nhật ký thời gian và
+trạng thái cảm biến qua một giao diện gỡ lỗi riêng.
+
+\chapter{Tài liệu tham khảo}
+\begingroup\renewcommand{\bibsection}{}
+\begin{thebibliography}{99}
+\bibitem{extensioncode} \textit{NeonBreaker -- Brick\_Breaker\_potentiometer\_button},
+mã nguồn cục bộ: \code{Core/Inc/breaker_config.h}, \code{breaker_model.h},
+\code{Core/Src/breaker_runtime.c}, \code{breaker_session.c},
+\code{breaker_motion.c}, \code{breaker_contacts.c}, \code{breaker_render.c},
+\code{sensor.c}, \code{button.c}, \code{buzzer.c}, \code{software_timer.c}.
+\bibitem{stm32ds} STMicroelectronics, \textit{STM32F405xx STM32F407xx -- Datasheet},
+DS8626, Rev. 12, tháng 3/2026.
+\url{https://www.st.com/resource/en/datasheet/stm32f407zg.pdf}.
+\bibitem{tests} Bộ kiểm thử trong dự án: \code{tools/check_buttons.c},
+\code{tools/check_collisions.c}, \code{tools/check_buzzer.c},
+\code{tools/check_lcd.c}, \code{tools/ui_preview.c},
+\code{tools/render_preview.py} và \code{tools/build_firmware.py}.
+
+\bibitem{reviewevidence} Tài liệu nội bộ dự án: \code{docs/potentiometer-input.md},
+\code{docs/sound-design.md} và \code{docs/code-organization.md}.
+\end{thebibliography}\endgroup
+
+\appendix
+\titleformat{\chapter}[display]{\normalfont\bfseries\Large}{PHỤ LỤC \thechapter}{8pt}{\LARGE}
+\chapter{Cấu hình và hướng dẫn thao tác nhanh}
+\section{Các thông số chính để tái lập}
+\begingroup\footnotesize\renewcommand{\arraystretch}{1.08}
+\renewcommand{\code}[1]{{\ttfamily\nolinkurl{#1}}}
+\begin{longtable}{@{}L{7.1cm}L{6.4cm}@{}}
+\caption{Hằng số của phiên bản được mô tả}\\
+\toprule Hằng / thiết lập & Giá trị\\\midrule\endhead
+\code{SCREEN_WIDTH / SCREEN_HEIGHT} & 240 / 320 pixel\\
+\code{UI_BAR_HEIGHT} & 30 pixel\\
+\code{BRICK_ROWS / BRICK_COLS} & 6 / 7\\
+\code{BRICK_WIDTH / BRICK_HEIGHT / BRICK_GAP} & 32 / 16 / 2 pixel\\
+\code{PADDLE_WIDTH / PADDLE_HEIGHT} & 70 / 10 pixel\\
+\code{BALL_RADIUS} & 8,4 pixel\\
+\code{INITIAL_LIVES / MAX_LIVES / MAX_BALLS} & 3 / 3 / 3\\
+\code{MAX_SIZE_STACKS / MAX_SPEED_STACKS} & 2 / 2\\
+\code{GAME_TARGET_FPS / GAME_FRAME_DT} & 50 / 0,02 s\\
+\code{PADDLE_MAX_SPEED} & 240 px/s\\
+\code{PADDLE_ACCELERATION / PADDLE_BRAKING} & 6.000 / 12.000 px/s$^2$\\
+\code{BALL_MIN_PLAY_SPEED} & 130 px/s trước hệ số tốc độ\\
+\code{BALL_PADDLE_X_LIMIT} & 175,56 px/s trước phần thưởng\\
+\code{BALL_LEVEL_SPEED_MULT} & 1,15\\
+\code{BALL_POWER_SPEED_MULT / BALL_GROW_MULT} & 1,10 / 1,20\\
+\code{BRICK_ROW_REVEAL_SECONDS} & 0,12 s mỗi hàng\\
+\code{COLLISION_MAX_EVENTS} /\newline\code{COLLISION_MAX_NORMALS} & 12 / 8\\
+\code{COLLISION_SEPARATION} & 0,02 pixel\\
+\code{BUTTON_SCAN_MS} /\newline\code{BUTTON_DEBOUNCE_SAMPLES} & 5 ms / 3 mẫu\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\end{document}

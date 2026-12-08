@@ -1,0 +1,13 @@
+ẢNH ĐÃ KIỂM TRA
+logo-truong.png: logo trường.
+01-menu.png: menu.
+02-ready-buttons.png: sẵn sàng nút bấm.
+03-ready-potentiometer.png: sẵn sàng biến trở.
+04-playing.png: đang chơi.
+05-durability.png: gạch có màu và biểu tượng.
+06-powerups.png: hai bóng (cùng cảnh với 04-playing.png).
+07-paused.png: PAUSED.
+08-life-lost.png: READY TO LAUNCH sau mất mạng.
+09-results.png: GAME OVER, hết mạng.
+10-hardware.png: toàn bo, RUN ENDED.
+Đã có đủ ảnh, không còn khung chờ. 11-timing.png được bỏ.
